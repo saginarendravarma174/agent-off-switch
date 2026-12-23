@@ -22,12 +22,19 @@
     "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "mppx": "^0.24.0",
     "viem": "^2.58.15"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "solc": "^0.8.30",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "mppx": "^0.24.0"
+  },
+  "overrides": {
+    "tmp": "^0.2.7"
+  },
+  "peerDependencies": {
+    "viem": "^2.58.15"
   }
 }
