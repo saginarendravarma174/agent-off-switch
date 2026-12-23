@@ -1,0 +1,33 @@
+{
+  "name": "agent-off-switch",
+  "version": "0.1.0",
+  "description": "Stop an AI agent's spending on Tempo and prove the most that can still leave.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "agent-off-switch": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lab": "tsx lab/measure.ts",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "mppx": "^0.24.0",
+    "viem": "^2.58.15"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
