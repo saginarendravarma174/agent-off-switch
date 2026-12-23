@@ -78,6 +78,9 @@ seller has already collected. After 15 minutes the owner withdraws whatever is l
   allowances and sessions. It does not cover exchange orders or redirected income, which are checked by tests.
 - **Attacked.** In 48 random trials on local nodes (5,272 attack attempts) the thief never took more than the receipt said. A crooked
   seller took exactly the limit every time, so a smaller number would have been false.
+- **Run for real.** On the public test network, with the full 15-minute wait: the receipt said at most $58. An honest
+  seller took its $5, a crooked one took its whole $8, and the other $45 came back to the owner. After that the stolen
+  key could take nothing.
 - **Bounded, not zero.** A thief working with the seller can still take what is in the session. Small deposits keep that small.
 
 ## For sellers
