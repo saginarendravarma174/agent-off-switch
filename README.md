@@ -64,7 +64,7 @@ node dist/cli.js audit --rpc $RPC receipt.json
 4. Looks again, and repeats until nothing new turns up. This catches a thief who reopens something during the stop.
 5. Writes the receipt.
 
-Every action is its own transaction. In one big transaction, a seller closing at the wrong moment would make the whole
+Every action is its own transaction, except that allowances are cleared in groups. In one big transaction, a seller closing at the wrong moment would make the whole
 stop fail.
 
 ## The limit on the receipt
@@ -76,7 +76,7 @@ seller has already collected. After 15 minutes the owner withdraws whatever is l
   the thief and the sellers can take more than this, that a dishonest seller can reach it exactly, and that no rule that sees
   only the chain could do better without cheating an honest seller. The model covers keys, unused permissions,
   allowances and sessions. It does not cover exchange orders or redirected income, which are checked by tests.
-- **Attacked.** In 48 random trials on local nodes (5,272 attack attempts) the thief never took more than the receipt said. A crooked
+- **Attacked.** In 64 random trials on local nodes (6,844 attack attempts) the thief never took more than the receipt said. A crooked
   seller took exactly the limit every time, so a smaller number would have been false.
 - **Run for real.** On the public test network, with the full 15-minute wait: the receipt said at most $58. An honest
   seller took its $5, a crooked one took its whole $8, and the other $45 came back to the owner. After that the stolen
@@ -108,6 +108,8 @@ The owner sends it with `--sellers sellers.json`, a file that maps each seller's
 - Key permissions that were signed, never used, and that you do not know about. The chain cannot show them. If you know
   the key, pass `--unused-key`. Otherwise only new owners cancel them all.
 - Money already moved to another account, zone or chain, and access keys on a zone.
+- Allowances and older sessions in tokens that are not built into Tempo (TIP-20). A thief can deploy a fake token that
+  claims an allowance forever, so counting them would let the thief hold up the stop.
 - Contracts holding the account's money under their own rules, such as vaults.
 - Cards, prepaid credits and subscriptions outside Tempo. `--reported` copies what a provider says into the receipt,
   marked as not checked.

@@ -1,8 +1,8 @@
-// The off switch. Each action is its own transaction, all sent at once. One big batch would be simpler,
+// The off switch. Each action is its own transaction, many at a time, keys first. One big batch would be simpler,
 // but then any seller who closes first would make the whole stop fail. Repeats until nothing is left to shut.
 import { type Address, type Hex, encodeFunctionData } from 'viem'
-import { Abis, Addresses, CLOSE_GRACE_SECONDS, type Client, legacyAbi, lower } from './chain.ts'
-import { type Route, Scanner, type ScannerOptions, type Session, type Snapshot, label } from './scan.ts'
+import { Abis, Addresses, CLOSE_GRACE_SECONDS, type Client, legacyAbi, lower, mapLanes } from './chain.ts'
+import { type Allowance, type Route, Scanner, type ScannerOptions, type Session, type Snapshot, label } from './scan.ts'
 
 export type Call = { to: Address; data: Hex }
 export type Action = { route: string; does: string; calls: Call[] }
@@ -14,6 +14,9 @@ const encode = (to: string, abi: any, functionName: string, args: unknown[]): Ca
 const sessionCall = (s: Session, name: 'requestClose' | 'withdraw') =>
   s.version === 2 ? encode(s.escrow, Abis.tip20ChannelReserve, name, [s.descriptor]) : encode(s.escrow, legacyAbi, name, [s.channelId])
 
+/** Tempo takes at most 32 calls in a transaction. */
+const ALLOWANCES_PER_TRANSACTION = 20
+
 export type PlanOptions = {
   /** Leave the owner's receive policy alone. By default one that is not "allow all" is reset, because it can divert income and block refunds. */
   keepReceivePolicy?: boolean | undefined
@@ -22,6 +25,7 @@ export type PlanOptions = {
 /** What still needs doing for this snapshot. Empty means every route is shut, or is a closing session inside its 15 minutes. */
 export function plan(snapshot: Snapshot, options: PlanOptions = {}): Action[] {
   const actions: Action[] = []
+  const allowances: Allowance[] = []
   const add = (route: Route, does: string, ...calls: Call[]) => actions.push({ route: label(route), does, calls })
   // Keys first: a live key can cancel a close request with a free $0 top-up.
   const order = ['key', 'receivePolicy', 'allowance', 'order', 'session']
@@ -35,7 +39,7 @@ export function plan(snapshot: Snapshot, options: PlanOptions = {}): Action[] {
           add(route, 'accept incoming money again', encode(Addresses.tip403Registry, Abis.tip403Registry, 'setReceivePolicy', [1n, 1n, snapshot.owner]))
         break
       case 'allowance':
-        add(route, 'cancel allowance', encode(route.token, Abis.tip20, 'approve', [route.spender, 0n]))
+        allowances.push(route)
         break
       case 'order':
         add(route, 'cancel exchange order', encode(Addresses.stablecoinDex, Abis.stablecoinDex, 'cancel', [route.orderId]))
@@ -46,6 +50,19 @@ export function plan(snapshot: Snapshot, options: PlanOptions = {}): Action[] {
         break
     }
   }
+  // Clearing an allowance on a built-in token can't fail, so these can share transactions.
+  const cancels: Action[] = []
+  for (let i = 0; i < allowances.length; i += ALLOWANCES_PER_TRANSACTION) {
+    const group = allowances.slice(i, i + ALLOWANCES_PER_TRANSACTION)
+    cancels.push({
+      route: group.map(label).join(' '),
+      does: group.length === 1 ? 'cancel allowance' : `cancel ${group.length} allowances`,
+      calls: group.map((a) => encode(a.token, Abis.tip20, 'approve', [a.spender, 0n])),
+    })
+  }
+  // They can move money at once, so they go right after the keys and the receive policy.
+  const start = snapshot.routes.filter((r) => r.kind === 'key' || (r.kind === 'receivePolicy' && !options.keepReceivePolicy)).length
+  actions.splice(start, 0, ...cancels)
   return actions
 }
 
@@ -94,7 +111,7 @@ export async function stop(options: StopOptions): Promise<StopResult> {
   const scanner = new Scanner(client, options)
   const done: StopResult['done'] = []
   let failed: StopResult['failed'] = []
-  let snapshot = await scanner.snapshot()
+  let snapshot = await scanner.snapshot(undefined, { amounts: false })
   let unused = await openUnusedKeys(client, snapshot, options.unusedKeys ?? [])
   const maxRounds = options.maxRounds ?? 10
   let round = 0
@@ -102,22 +119,22 @@ export async function stop(options: StopOptions): Promise<StopResult> {
     const actions = [...unused.map((id) => burnUnusedKey(id, snapshot.block.timestamp)), ...plan(snapshot, options)]
     if (actions.length === 0) break
     failed = []
-    await Promise.all(
-      actions.map(async (action) => {
-        try {
-          const hash = await send(action.calls)
-          done.push({ route: action.route, does: action.does, hash })
-          options.onAction?.(action, { hash })
-        } catch (error: any) {
-          failed.push({ route: action.route, does: action.does, error: String(error?.shortMessage ?? error?.message ?? error).split('\n')[0]! })
-          options.onAction?.(action, { error })
-        }
-      }),
-    )
+    await mapLanes(actions, async (action) => {
+      try {
+        const hash = await send(action.calls)
+        done.push({ route: action.route, does: action.does, hash })
+        options.onAction?.(action, { hash })
+      } catch (error: any) {
+        failed.push({ route: action.route, does: action.does, error: String(error?.shortMessage ?? error?.message ?? error).split('\n')[0]! })
+        options.onAction?.(action, { error })
+      }
+    })
     // Fresh reads decide what is still open. A failed action whose route vanished on its own needs nothing.
-    snapshot = await scanner.snapshot()
+    snapshot = await scanner.snapshot(undefined, { amounts: false })
     unused = await openUnusedKeys(client, snapshot, options.unusedKeys ?? [])
   }
+  // Whatever could not be shut is reported with amounts.
+  if (snapshot.routes.some((route) => route.kind !== 'session')) snapshot = await scanner.snapshot()
   const complete = unused.length === 0 && plan(snapshot, options).length === 0
   return { snapshot, complete, rounds: round, done, failed: complete ? [] : failed }
 }

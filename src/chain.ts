@@ -45,10 +45,32 @@ export const events = {
   orderFlipped: event(Abis.stablecoinDex, 'OrderFlipped'),
 }
 
+/**
+ * Tempo's built-in tokens (TIP-20) all start with this. Their code is the chain's own, so their events and answers can be
+ * believed. Any other token is a contract someone wrote, which can claim allowances that do not exist or never clear.
+ */
+const TIP20_PREFIX = '0x20c000000000000000000000'
+export const isTip20 = (token: string) => token.toLowerCase().startsWith(TIP20_PREFIX)
+
 /** Any viem client with public actions. Kept loose so it works with every transport and chain type. */
 export type Client = any
 
-const LANES = 24
+/** How many requests or transactions are in flight at once. */
+export const LANES = 24
+/** Maps over a list with a limited number of calls at a time. Starts them in order and keeps the order of the results. */
+export async function mapLanes<T, R>(items: readonly T[], run: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length)
+  let next = 0
+  await Promise.all(
+    Array.from({ length: Math.min(LANES, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++
+        out[i] = await run(items[i]!)
+      }
+    }),
+  )
+  return out
+}
 /** A refused range is halved down to this size before the error counts. */
 const SMALLEST_PAGE = 1_000n
 /**
@@ -69,17 +91,7 @@ async function paged(fromBlock: bigint, toBlock: bigint, page: bigint, read: (fr
   }
   const pages: bigint[] = []
   for (let from = fromBlock; from <= toBlock; from += page) pages.push(from)
-  const found: any[][] = []
-  let next = 0
-  await Promise.all(
-    Array.from({ length: Math.min(LANES, pages.length) }, async () => {
-      while (next < pages.length) {
-        const i = next++
-        const from = pages[i]!
-        found[i] = await split(from, from + page - 1n < toBlock ? from + page - 1n : toBlock)
-      }
-    }),
-  )
+  const found = await mapLanes(pages, (from) => split(from, from + page - 1n < toBlock ? from + page - 1n : toBlock))
   return found.flat()
 }
 

@@ -179,7 +179,7 @@ test('a receipt that starts late to hide an older route is caught, even if the a
 })
 
 test('one-agent mode refuses an admin key', async () => {
-  const scanner: any = new Scanner(n.pub, { owner: '0x' + '11'.repeat(20) as any, agents: ['0x' + '22'.repeat(20) as any] })
+  const scanner: any = new Scanner(n.pub, { owner: n.newAccount().address, agents: ['0x' + '22'.repeat(20) as any] })
   await scanner.snapshot()
   scanner.logs.adminKeys = [{ args: { publicKey: '0x' + '22'.repeat(20) } }]
   await assert.rejects(scanner.snapshot(), NeedsFullStop)

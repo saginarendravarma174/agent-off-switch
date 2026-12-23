@@ -36,6 +36,7 @@ export const NOT_COVERED = [
   'Anything signed with the account\'s main key. If the main key may be stolen, move the account to new owners first, then stop.',
   'Key permissions that were signed but never used and are not listed here. The chain cannot show them; only new owners cancel them all.',
   'Money already moved to another account, zone or chain, and access keys on a zone.',
+  'Allowances and older sessions in tokens that are not built into Tempo (TIP-20). Such a token is a contract that can report anything.',
   'Contracts that hold the account\'s money under their own rules, such as vaults.',
   'Cards, credits and subscriptions outside this chain, except as reported below by their provider.',
   'Network fees the owner pays to finish the stop.',

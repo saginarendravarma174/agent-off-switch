@@ -1,6 +1,6 @@
 // The map: every place an account's money can still leave without its main key, read from the chain at one block.
-import { type Address, type Hex, decodeFunctionResult, encodeFunctionData, toEventSelector } from 'viem'
-import { Abis, Addresses, type Client, LOG_PAGE, events, legacyAbi, legacyEscrow, lower, readAccountLogs, same, signingKey } from './chain.ts'
+import { type Address, type Hex, toEventSelector } from 'viem'
+import { Abis, Addresses, type Client, LOG_PAGE, events, legacyAbi, legacyEscrow, isTip20, lower, mapLanes, readAccountLogs, same, signingKey } from './chain.ts'
 
 export type Descriptor = {
   payer: Address
@@ -41,7 +41,7 @@ export type Snapshot = {
   fromBlock: bigint
   block: { number: bigint; hash: Hex; timestamp: number }
   routes: Route[]
-  /** Owner balance of each token seen, by lowercase token address. */
+  /** Owner balance of each token a key or unlimited allowance can reach, by lowercase token address. */
   balances: Record<string, bigint>
 }
 
@@ -67,6 +67,8 @@ export class Scanner {
   readonly agents: Address[] | null
   readonly fromBlock: bigint
   private next: bigint
+  private nextReceived: bigint
+  private readonly receivedTokens = new Set<Address>()
   private readonly page: bigint
   private readonly legacy: Address | undefined
   private logs: Record<string, any[]> = {}
@@ -80,6 +82,7 @@ export class Scanner {
     this.agents = options.agents ? options.agents.map(lower) : null
     this.fromBlock = options.fromBlock ?? 0n
     this.next = this.fromBlock
+    this.nextReceived = this.fromBlock
     this.page = options.logPage ?? LOG_PAGE
     this.legacy = options.legacyEscrow
   }
@@ -88,17 +91,16 @@ export class Scanner {
     if (to < this.next) return
     const legacy = this.legacy ?? legacyEscrow[this.chainId!]
     const at = (address: string) => (log: any) => same(log.address, address)
-    // Anyone can emit an event that looks like these, so all but token events must come from the right contract.
+    // Anyone can emit an event that looks like these, so they only count when they come from the right contract.
     const wanted: Record<string, { event: any; position: 1 | 2; from?: (log: any) => boolean }> = {
       opened: { event: events.channelOpened, position: 2, from: at(Addresses.tip20ChannelReserve) },
       keys: { event: events.keyAuthorized, position: 1, from: at(Addresses.accountKeychain) },
       adminKeys: { event: events.adminKeyAuthorized, position: 1, from: at(Addresses.accountKeychain) },
-      approvals: { event: events.approval, position: 1 },
-      received: { event: events.transfer, position: 2 },
+      approvals: { event: events.approval, position: 1, from: (log) => isTip20(log.address) },
       policies: { event: events.receivePolicyUpdated, position: 1, from: at(Addresses.tip403Registry) },
       orders: { event: events.orderPlaced, position: 2, from: at(Addresses.stablecoinDex) },
       flips: { event: events.orderFlipped, position: 2, from: at(Addresses.stablecoinDex) },
-      ...(legacy ? { legacy: { event: events.legacyOpened, position: 2, from: at(legacy) } } : {}),
+      ...(legacy ? { legacy: { event: events.legacyOpened, position: 2, from: (log) => same(log.address, legacy) && isTip20(log.args.token) } } : {}),
     }
     const names = Object.keys(wanted)
     const [first, second] = await Promise.all(
@@ -115,6 +117,16 @@ export class Scanner {
     this.next = to + 1n
   }
 
+  /** Built-in tokens the owner was ever sent. Anyone can send thousands, so this is only read when a live key can reach them. */
+  private async received(to: bigint) {
+    if (to >= this.nextReceived) {
+      const logs = await readAccountLogs(this.client, [events.transfer], this.owner, 2, this.nextReceived, to, this.page)
+      for (const log of logs) if (isTip20(log.address)) this.receivedTokens.add(lower(log.address))
+      this.nextReceived = to + 1n
+    }
+    return this.receivedTokens
+  }
+
   private async signer(hash: Hex) {
     if (!this.signers.has(hash)) this.signers.set(hash, await signingKey(this.client, hash))
     return this.signers.get(hash)
@@ -125,8 +137,11 @@ export class Scanner {
     return key !== undefined && this.agents!.includes(key)
   }
 
-  /** Every open route at `blockNumber` (default: latest). */
-  async snapshot(blockNumber?: bigint): Promise<Snapshot> {
+  /**
+   * Every open route at `blockNumber` (default: latest). With `amounts: false` it skips what a live key could spend in
+   * each token, which is slow for an account that was sent thousands of them and is not needed to decide what to shut.
+   */
+  async snapshot(blockNumber?: bigint, { amounts = true }: { amounts?: boolean } = {}): Promise<Snapshot> {
     const { client, owner, agents } = this
     this.chainId ??= (await client.getChainId()) as number
     const block = await client.getBlock(blockNumber === undefined ? {} : { blockNumber })
@@ -144,11 +159,6 @@ export class Scanner {
       const admin = get('adminKeys').find((l) => agents.includes(lower(l.args.publicKey)))
       if (admin) throw new NeedsFullStop(`key ${admin.args.publicKey} is an admin key: run a full stop instead of a single-agent one`)
     }
-
-    // Tokens the owner could lose.
-    const tokens = new Set<string>()
-    for (const l of [...get('received'), ...get('approvals')]) tokens.add(lower(l.address))
-    for (const l of [...get('opened'), ...get('legacy')]) tokens.add(lower(l.args.token))
 
     // Sessions.
     const opened: { log: any; version: 1 | 2 }[] = [
@@ -195,19 +205,19 @@ export class Scanner {
 
     // Access keys.
     const keyIds = new Set<Address>([...get('keys'), ...get('adminKeys')].map((l) => lower(l.args.publicKey)))
-    for (const id of keyIds) {
-      if (agents && !agents.includes(id)) continue
-      const info = await read(Addresses.accountKeychain as Address, Abis.accountKeychain, 'getKey', [owner, id])
+    const ids = [...keyIds].filter((id) => !agents || agents.includes(id))
+    const infos = await mapLanes(ids, (id) => read(Addresses.accountKeychain as Address, Abis.accountKeychain, 'getKey', [owner, id]))
+    for (const [i, id] of ids.entries()) {
+      const info = infos[i]
       if (info.isRevoked || BigInt(info.expiry) <= BigInt(now)) continue
       const admin = get('adminKeys').some((l) => same(l.args.publicKey, id))
       const limited = Boolean(info.enforceLimits) && !admin
-      const limits: KeyLimit[] = await Promise.all(
-        [...tokens].map(async (token) => {
-          if (!limited) return { token: token as Address, remaining: null, renews: false }
-          const [remaining, periodEnd] = await read(Addresses.accountKeychain as Address, Abis.accountKeychain, 'getRemainingLimitWithPeriod', [owner, id, token])
-          return { token: token as Address, remaining: BigInt(remaining), renews: BigInt(periodEnd) !== 0n }
-        }),
-      )
+      const tokens = amounts ? [...(await this.received(block.number))] : []
+      const limits = await mapLanes(tokens, async (token): Promise<KeyLimit> => {
+        if (!limited) return { token, remaining: null, renews: false }
+        const [remaining, periodEnd] = await read(Addresses.accountKeychain as Address, Abis.accountKeychain, 'getRemainingLimitWithPeriod', [owner, id, token])
+        return { token, remaining: BigInt(remaining), renews: BigInt(periodEnd) !== 0n }
+      })
       routes.push({ kind: 'key', id, admin, expiry: BigInt(info.expiry), limited, limits })
     }
 
@@ -217,17 +227,18 @@ export class Scanner {
       const id = lower(l.address) + lower(l.args.spender)
       pairs.set(id, [...(pairs.get(id) ?? []), l])
     }
-    for (const logs of pairs.values()) {
+    const allowances = await mapLanes([...pairs.values()], async (logs): Promise<Allowance | undefined> => {
       const token = lower(logs[0].address)
       const spender = lower(logs[0].args.spender)
       if (agents) {
         let tied = false
         for (const l of logs) if (await this.byAgent(l)) tied = true
-        if (!tied) continue
+        if (!tied) return undefined
       }
-      const amount = await readAllowance(client, token, owner, spender, block.number)
-      if (amount > 0n) routes.push({ kind: 'allowance', token, spender, amount })
-    }
+      const amount = BigInt(await read(token, Abis.tip20, 'allowance', [owner, spender]))
+      return amount > 0n ? { kind: 'allowance', token, spender, amount } : undefined
+    })
+    routes.push(...allowances.filter((x) => x !== undefined))
 
     // Receive policy: can hand the account's future income to someone else, and can block session refunds.
     const lastPolicy = get('policies').at(-1)
@@ -253,11 +264,12 @@ export class Scanner {
     }
 
     const balances: Record<string, bigint> = {}
-    await Promise.all(
-      [...tokens].map(async (token) => {
-        balances[token] = await read(token as Address, Abis.tip20, 'balanceOf', [owner]).catch(() => 0n) // an NFT or broken token holds no money we count
-      }),
-    )
+    if (amounts) {
+      const reachable = new Set(routes.flatMap((r) => (r.kind === 'key' ? r.limits.map((l) => l.token) : r.kind === 'allowance' ? [r.token] : [])))
+      await mapLanes([...reachable], async (token) => {
+        balances[token] = await read(token, Abis.tip20, 'balanceOf', [owner])
+      })
+    }
     return {
       chainId: this.chainId,
       owner,
@@ -267,22 +279,6 @@ export class Scanner {
       routes: routes.sort((a, b) => (label(a) < label(b) ? -1 : 1)),
       balances,
     }
-  }
-}
-
-/**
- * Reads an allowance. NFTs share the Approval event but have no `allowance` function, so an empty or
- * failing answer from the token itself counts as "not a money allowance"; an RPC failure still throws.
- */
-async function readAllowance(client: Client, token: Address, owner: Address, spender: Address, blockNumber: bigint): Promise<bigint> {
-  const abi = Abis.tip20
-  try {
-    const { data } = await client.call({ to: token, data: encodeFunctionData({ abi, functionName: 'allowance', args: [owner, spender] }), blockNumber })
-    if (!data || data === '0x') return 0n
-    return decodeFunctionResult({ abi, functionName: 'allowance', data }) as bigint
-  } catch (e: any) {
-    if (/revert/i.test(String(e?.details ?? e?.message))) return 0n
-    throw e
   }
 }
 

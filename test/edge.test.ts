@@ -17,11 +17,11 @@ const legacyWrites = parseAbi([
   'function settle(bytes32 channelId, uint128 cumulativeAmount, bytes signature)',
 ])
 /** A local node has no contract-backed escrow, so tests there use the stand-in. The public test network has the real one. */
-async function deployStandIn(from: any) {
+async function deploy(from: any, name: string) {
   const solc = createRequire(import.meta.url)('solc')
-  const source = readFileSync(new URL('../lab/LegacyEscrow.sol', import.meta.url), 'utf8')
+  const source = readFileSync(new URL(`../lab/${name}.sol`, import.meta.url), 'utf8')
   const out = JSON.parse(solc.compile(JSON.stringify({ language: 'Solidity', sources: { a: { content: source } }, settings: { optimizer: { enabled: true, runs: 200 }, evmVersion: 'paris', viaIR: true, outputSelection: { '*': { '*': ['abi', 'evm.bytecode'] } } } })))
-  const contract = out.contracts?.a?.LegacyEscrow
+  const contract = out.contracts?.a?.[name]
   assert.ok(contract, JSON.stringify(out.errors))
   return (await n.clientFor(from).sendTransactionSync({ data: '0x' + contract.evm.bytecode.object, feeToken: PATH })).contractAddress
 }
@@ -29,7 +29,7 @@ async function deployStandIn(from: any) {
 test('older contract-backed sessions are found, closed and counted', async () => {
   const owner = n.newAccount(), seller = n.newAccount(), agent = n.newAccount()
   await n.fund(owner.address); await n.fund(seller.address)
-  const escrow = legacyEscrow[n.chain.id] ?? (await deployStandIn(seller))
+  const escrow = legacyEscrow[n.chain.id] ?? (await deploy(seller, 'LegacyEscrow'))
   await n.send(owner, [tok('approve', [escrow, usd(100)]), n.call(escrow, legacyWrites, 'open', [seller.address, PATH, usd(12), '0x' + '01'.repeat(32), agent.address])])
   const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, legacyEscrow: escrow, send: async (calls: Call[]) => (await n.send(owner, calls, { nonceKey: 'expiring' })).transactionHash })
   assert.equal(result.complete, true, JSON.stringify(result.failed))
@@ -82,4 +82,28 @@ test('moving to new owners cancels every permission the old main key ever signed
   const late = await n.attempt(() => n.send(unused, [tok('transfer', [thief.address, usd(1)])], { keyAuthorization: permission }))
   assert.equal(late.ok, false)
   assert.match(late.why!, /retired/i)
+})
+
+test('a thief can not hold up the stop with fake tokens or a flood of allowances', async () => {
+  const owner = n.newAccount(), thief = n.newAccount(), seller = n.newAccount()
+  await Promise.all([owner, thief].map((a) => n.fund(a.address)))
+  const agent = n.newKeyFor(owner)
+  await (Actions.accessKey as any).authorizeSync(n.clientFor(owner), { accessKey: agent, feeToken: PATH })
+  await n.openChannel(agent, { payee: seller.address, deposit: usd(10), authorizedSigner: agent.accessKeyAddress })
+  const fake = await deploy(thief, 'LyingToken')
+  await n.send(thief, [n.call(fake, parseAbi(['function claim(address owner, uint160 count)']), 'claim', [owner.address, 300n])])
+  for (let k = 0; k < 4; k++)
+    await n.send(agent, Array.from({ length: 30 }, (_, i) => tok('approve', ['0x' + (k * 30 + i + 1).toString(16).padStart(40, 'a'), usd(1)])))
+  const sent: Call[][] = []
+  const send = async (calls: Call[]) => {
+    sent.push(calls)
+    return (await n.send(owner, calls, { nonceKey: 'expiring' })).transactionHash
+  }
+  const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, send })
+  assert.equal(result.complete, true, JSON.stringify(result.failed.slice(0, 3)))
+  assert.equal(sent[0]![0]!.to.toLowerCase(), Addresses.accountKeychain.toLowerCase(), 'the key goes first, however much else there is')
+  assert.equal(sent.length, 8, 'one for the key, six for 120 allowances, one for the session')
+  const receipt = makeReceipt(result.snapshot)
+  assert.deepEqual(receipt.atMost, { [token]: usd(10).toString() })
+  assert.equal((await verifyReceipt(n.pub, receipt, { trustFromBlock: true })).ok, true)
 })
