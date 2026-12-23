@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
+import { parseAbi } from 'viem'
 import * as n from '../lab/net.ts'
+import { legacyEscrow } from '../src/chain.ts'
 import { audit, makeReceipt, verifyReceipt } from '../src/receipt.ts'
 import { type Call, stop } from '../src/stop.ts'
 
@@ -10,26 +12,39 @@ const { Abis, Actions, Addresses, PATH, usd } = n
 const tok = (fn: string, args: any[]) => n.call(PATH, Abis.tip20, fn, args)
 const token = PATH.toLowerCase()
 
-test('older contract-backed sessions are found, closed and counted', async () => {
+const legacyWrites = parseAbi([
+  'function open(address payee, address token, uint128 deposit, bytes32 salt, address authorizedSigner) returns (bytes32)',
+  'function settle(bytes32 channelId, uint128 cumulativeAmount, bytes signature)',
+])
+/** A local node has no contract-backed escrow, so tests there use the stand-in. The public test network has the real one. */
+async function deployStandIn(from: any) {
   const solc = createRequire(import.meta.url)('solc')
   const source = readFileSync(new URL('../lab/LegacyEscrow.sol', import.meta.url), 'utf8')
   const out = JSON.parse(solc.compile(JSON.stringify({ language: 'Solidity', sources: { a: { content: source } }, settings: { optimizer: { enabled: true, runs: 200 }, evmVersion: 'paris', viaIR: true, outputSelection: { '*': { '*': ['abi', 'evm.bytecode'] } } } })))
   const contract = out.contracts?.a?.LegacyEscrow
   assert.ok(contract, JSON.stringify(out.errors))
+  return (await n.clientFor(from).sendTransactionSync({ data: '0x' + contract.evm.bytecode.object, feeToken: PATH })).contractAddress
+}
+
+test('older contract-backed sessions are found, closed and counted', async () => {
   const owner = n.newAccount(), seller = n.newAccount(), agent = n.newAccount()
   await n.fund(owner.address); await n.fund(seller.address)
-  const deployed = await n.clientFor(seller).sendTransactionSync({ data: '0x' + contract.evm.bytecode.object, feeToken: PATH })
-  const escrow = deployed.contractAddress
-  await n.send(owner, [tok('approve', [escrow, usd(100)]), n.call(escrow, contract.abi, 'open', [seller.address, PATH, usd(12), '0x' + '01'.repeat(32), agent.address])])
-  const result = await stop({ client: n.pub, owner: owner.address, legacyEscrow: escrow, send: async (calls: Call[]) => (await n.send(owner, calls, { nonceKey: 'expiring' })).transactionHash })
+  const escrow = legacyEscrow[n.chain.id] ?? (await deployStandIn(seller))
+  await n.send(owner, [tok('approve', [escrow, usd(100)]), n.call(escrow, legacyWrites, 'open', [seller.address, PATH, usd(12), '0x' + '01'.repeat(32), agent.address])])
+  const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, legacyEscrow: escrow, send: async (calls: Call[]) => (await n.send(owner, calls, { nonceKey: 'expiring' })).transactionHash })
   assert.equal(result.complete, true, JSON.stringify(result.failed))
   assert.deepEqual(result.done.map((d) => d.does).sort(), ['ask to close session', 'cancel allowance'])
   const receipt = makeReceipt(result.snapshot, { legacyEscrow: escrow })
   assert.equal(receipt.atMost[token], usd(12).toString())
   assert.equal((await verifyReceipt(n.pub, receipt)).ok, true)
   const id = (receipt.routes[0] as any).channelId
-  const digest = await n.pub.readContract({ address: escrow, abi: contract.abi, functionName: 'digest', args: [id, usd(12)] })
-  await n.send(seller, [n.call(escrow, contract.abi, 'settle', [id, usd(12), await agent.sign({ hash: digest })])])
+  const signature = await agent.signTypedData({
+    domain: { name: 'Tempo Stream Channel', version: '1', chainId: n.chain.id, verifyingContract: escrow },
+    types: { Voucher: [{ name: 'channelId', type: 'bytes32' }, { name: 'cumulativeAmount', type: 'uint128' }] },
+    primaryType: 'Voucher',
+    message: { channelId: id, cumulativeAmount: usd(12) },
+  })
+  await n.send(seller, [n.call(escrow, legacyWrites, 'settle', [id, usd(12), signature])])
   const after = await audit(n.pub, receipt)
   assert.equal(after.left[token], usd(12))
   assert.equal(after.withinLimit, true)
@@ -52,7 +67,7 @@ test('an owner whose account was emptied can still stop, with someone else payin
   const alone = await n.attempt(() => n.send(owner, [n.call(Addresses.accountKeychain, Abis.accountKeychain, 'revokeKey', [agent.accessKeyAddress])]))
   assert.equal(alone.ok, false, 'with nothing left, the owner cannot pay its own fee')
   const send = async (calls: Call[]) => (await n.send(owner, calls, { nonceKey: 'expiring', feePayer: helper })).transactionHash
-  const result = await stop({ client: n.pub, owner: owner.address, send })
+  const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, send })
   assert.equal(result.complete, true, JSON.stringify(result.failed))
   assert.equal(makeReceipt(result.snapshot).atMost[token], usd(10).toString())
 })

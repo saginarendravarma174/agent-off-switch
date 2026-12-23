@@ -38,7 +38,7 @@ await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
 const dir = mkdtempSync(join(tmpdir(), 'off-switch-'))
 const file = (name: string, data: unknown) => (writeFileSync(join(dir, name), JSON.stringify(data)), join(dir, name))
 const args = [
-  'dist/cli.js', 'stop', '--rpc', n.RPC, '--owner', owner.address, '--yes', '--wait', '--out', join(dir, 'receipt.json'),
+  'dist/cli.js', 'stop', '--rpc', n.RPC, '--owner', owner.address, '--from-block', String(n.startBlock), '--yes', '--wait', '--out', join(dir, 'receipt.json'),
   '--sellers', file('sellers.json', { [seller.address]: `http://127.0.0.1:${(server.address() as any).port}` }),
   '--reported', file('reported.json', [{ name: 'Virtual card', state: 'stopped', source: 'the card provider', asOf: new Date().toISOString() }]),
 ]

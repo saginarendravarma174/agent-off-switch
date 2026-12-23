@@ -1,6 +1,6 @@
 // The map: every place an account's money can still leave without its main key, read from the chain at one block.
-import { type Address, type Hex, decodeFunctionResult, encodeFunctionData } from 'viem'
-import { Abis, Addresses, type Client, LOG_PAGE, events, legacyAbi, legacyEscrow, lower, readLogs, same, signingKey } from './chain.ts'
+import { type Address, type Hex, decodeFunctionResult, encodeFunctionData, toEventSelector } from 'viem'
+import { Abis, Addresses, type Client, LOG_PAGE, events, legacyAbi, legacyEscrow, lower, readAccountLogs, same, signingKey } from './chain.ts'
 
 export type Descriptor = {
   payer: Address
@@ -87,20 +87,31 @@ export class Scanner {
   private async extend(to: bigint) {
     if (to < this.next) return
     const legacy = this.legacy ?? legacyEscrow[this.chainId!]
-    const queries: Record<string, Parameters<typeof readLogs>[1]> = {
-      opened: { event: events.channelOpened, address: Addresses.tip20ChannelReserve as Address, args: { payer: this.owner } },
-      keys: { event: events.keyAuthorized, address: Addresses.accountKeychain as Address, args: { account: this.owner } },
-      adminKeys: { event: events.adminKeyAuthorized, address: Addresses.accountKeychain as Address, args: { account: this.owner } },
-      approvals: { event: events.approval, args: { owner: this.owner } },
-      received: { event: events.transfer, args: { to: this.owner } },
-      policies: { event: events.receivePolicyUpdated, address: Addresses.tip403Registry as Address, args: { account: this.owner } },
-      orders: { event: events.orderPlaced, address: Addresses.stablecoinDex as Address, args: { maker: this.owner } },
-      flips: { event: events.orderFlipped, address: Addresses.stablecoinDex as Address, args: { maker: this.owner } },
+    const at = (address: string) => (log: any) => same(log.address, address)
+    // Anyone can emit an event that looks like these, so all but token events must come from the right contract.
+    const wanted: Record<string, { event: any; position: 1 | 2; from?: (log: any) => boolean }> = {
+      opened: { event: events.channelOpened, position: 2, from: at(Addresses.tip20ChannelReserve) },
+      keys: { event: events.keyAuthorized, position: 1, from: at(Addresses.accountKeychain) },
+      adminKeys: { event: events.adminKeyAuthorized, position: 1, from: at(Addresses.accountKeychain) },
+      approvals: { event: events.approval, position: 1 },
+      received: { event: events.transfer, position: 2 },
+      policies: { event: events.receivePolicyUpdated, position: 1, from: at(Addresses.tip403Registry) },
+      orders: { event: events.orderPlaced, position: 2, from: at(Addresses.stablecoinDex) },
+      flips: { event: events.orderFlipped, position: 2, from: at(Addresses.stablecoinDex) },
+      ...(legacy ? { legacy: { event: events.legacyOpened, position: 2, from: at(legacy) } } : {}),
     }
-    if (legacy) queries.legacy = { event: events.legacyOpened, address: legacy, args: { payer: this.owner } }
-    const names = Object.keys(queries)
-    const found = await Promise.all(names.map((name) => readLogs(this.client, queries[name]!, this.next, to, this.page)))
-    names.forEach((name, i) => (this.logs[name] ??= []).push(...found[i]!))
+    const names = Object.keys(wanted)
+    const [first, second] = await Promise.all(
+      ([1, 2] as const).map((position) =>
+        readAccountLogs(this.client, names.filter((k) => wanted[k]!.position === position).map((k) => wanted[k]!.event), this.owner, position, this.next, to, this.page),
+      ),
+    )
+    for (const name of names) {
+      const { event, position, from } = wanted[name]!
+      const selector = toEventSelector(event)
+      const found = (position === 1 ? first! : second!).filter((log) => log.topics[0] === selector && (!from || from(log)))
+      ;(this.logs[name] ??= []).push(...found)
+    }
     this.next = to + 1n
   }
 

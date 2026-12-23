@@ -1,7 +1,7 @@
 // Small helpers for running experiments against a local Tempo node.
 import { type Address, type Hex, createClient, decodeErrorResult, encodeFunctionData, http, parseEventLogs, publicActions, walletActions } from 'viem'
 import { generatePrivateKey } from 'viem/accounts'
-import { tempoLocalnet } from 'viem/chains'
+import { tempoLocalnet, tempoModerato } from 'viem/chains'
 import { Abis, Account, Actions, Addresses } from 'viem/tempo'
 
 export const RPC = process.env.TEMPO_RPC_URL ?? 'http://127.0.0.1:8545'
@@ -9,8 +9,14 @@ export const PATH = Addresses.pathUsd as Address
 export const usd = (n: number) => BigInt(Math.round(n * 1e6))
 export const show = (n: bigint) => '$' + (Number(n) / 1e6).toFixed(2)
 
-export const chain = (tempoLocalnet as any).extend({ feeToken: PATH })
+// A local node, or the public test network (play money only). Never mainnet.
+const chainId = await createClient({ transport: http(RPC) }).extend(publicActions).getChainId()
+const network = [tempoLocalnet, tempoModerato].find((c) => c.id === chainId)
+if (!network) throw new Error(`chain ${chainId} is not a Tempo test network`)
+export const chain = (network as any).extend({ feeToken: PATH })
 export const pub: any = createClient({ chain, transport: http(RPC), pollingInterval: 100 }).extend(publicActions)
+/** Accounts made in this run can't have older history, so scans can start here. */
+export const startBlock: bigint = await pub.getBlockNumber()
 
 export type Acct = any
 export const newAccount = (): Acct => Account.fromSecp256k1(generatePrivateKey())

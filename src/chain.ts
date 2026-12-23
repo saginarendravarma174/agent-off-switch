@@ -1,5 +1,5 @@
 // Addresses, event definitions and paged log reading. No decisions are made here.
-import { type Address, type Hex, getAbiItem, parseAbi } from 'viem'
+import { type Address, type Hex, formatLog, getAbiItem, numberToHex, pad, parseAbi, parseEventLogs, toEventSelector } from 'viem'
 import { Abis, Addresses } from 'viem/tempo'
 
 export { Abis, Addresses }
@@ -18,7 +18,8 @@ export const legacyEscrow: Record<number, Address> = {
 }
 
 export const legacyAbi = parseAbi([
-  'struct Channel { address payer; address payee; address token; address authorizedSigner; uint128 deposit; uint128 settled; uint64 closeRequestedAt; bool finalized; }',
+  // Field order of the deployed contract. The interface printed in the MPP session spec lists the same fields in another order.
+  'struct Channel { bool finalized; uint64 closeRequestedAt; address payer; address payee; address token; address authorizedSigner; uint128 deposit; uint128 settled; }',
   'function getChannel(bytes32 channelId) view returns (Channel)',
   'function requestClose(bytes32 channelId)',
   'function withdraw(bytes32 channelId)',
@@ -47,25 +48,56 @@ export const events = {
 /** Any viem client with public actions. Kept loose so it works with every transport and chain type. */
 export type Client = any
 
-/** Reads logs over any range, split into pages the public RPC accepts. */
-export async function readLogs(
+const LANES = 24
+/** A refused range is halved down to this size before the error counts. */
+const SMALLEST_PAGE = 1_000n
+/**
+ * Calls `read` for every page of a block range, a few at a time, and joins the results in order. Public nodes refuse
+ * some busy ranges whatever the page size, so a failing page is halved and read again. It never skips a block:
+ * a small page that still fails throws. `last` tells `read` that no smaller page will be tried.
+ */
+async function paged(fromBlock: bigint, toBlock: bigint, page: bigint, read: (from: bigint, to: bigint, last: boolean) => Promise<any[]>): Promise<any[]> {
+  const split = async (from: bigint, to: bigint): Promise<any[]> => {
+    const last = to - from < SMALLEST_PAGE
+    try {
+      return await read(from, to, last)
+    } catch (error) {
+      if (last) throw error
+      const middle = from + (to - from) / 2n
+      return [...(await split(from, middle)), ...(await split(middle + 1n, to))]
+    }
+  }
+  const pages: bigint[] = []
+  for (let from = fromBlock; from <= toBlock; from += page) pages.push(from)
+  const found: any[][] = []
+  let next = 0
+  await Promise.all(
+    Array.from({ length: Math.min(LANES, pages.length) }, async () => {
+      while (next < pages.length) {
+        const i = next++
+        const from = pages[i]!
+        found[i] = await split(from, from + page - 1n < toBlock ? from + page - 1n : toBlock)
+      }
+    }),
+  )
+  return found.flat()
+}
+
+/** Reads one event over any range, split into pages the public RPC accepts. */
+export const readLogs = (
   client: Client,
   query: { event: any; args?: Record<string, unknown>; address?: Address | undefined },
   fromBlock: bigint,
   toBlock: bigint,
-  page: bigint = LOG_PAGE,
-): Promise<any[]> {
-  const ranges: [bigint, bigint][] = []
-  for (let from = fromBlock; from <= toBlock; from += page) ranges.push([from, from + page - 1n < toBlock ? from + page - 1n : toBlock])
-  const out: any[] = []
-  const lanes = 8
-  for (let i = 0; i < ranges.length; i += lanes) {
-    const pages = await Promise.all(
-      ranges.slice(i, i + lanes).map(([from, to]) => client.getLogs({ ...query, strict: true, fromBlock: from, toBlock: to })),
-    )
-    out.push(...pages.flat())
-  }
-  return out
+): Promise<any[]> => paged(fromBlock, toBlock, LOG_PAGE, (from, to) => client.getLogs({ ...query, strict: true, fromBlock: from, toBlock: to }))
+
+/** Reads several events that all name `account` as their first or second indexed field, in one query per page. */
+export async function readAccountLogs(client: Client, abi: any[], account: Address, position: 1 | 2, fromBlock: bigint, toBlock: bigint, page: bigint): Promise<any[]> {
+  const topics = [[...new Set(abi.map((e) => toEventSelector(e)))], ...(position === 2 ? [null] : []), pad(account)]
+  const logs = await paged(fromBlock, toBlock, page, (from, to, last) =>
+    client.request({ method: 'eth_getLogs', params: [{ topics, fromBlock: numberToHex(from), toBlock: numberToHex(to) }] }, last ? {} : { retryCount: 0 }),
+  )
+  return parseEventLogs({ abi, logs: logs.map((l) => formatLog(l)), strict: true }) as any[]
 }
 
 /** The access key that signed a transaction, or undefined when the account's own key signed it. */

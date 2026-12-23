@@ -4,11 +4,12 @@ An AI agent on Tempo pays with its own key. When that key is stolen, or the agen
 **Revoking the key does not stop the money.** This tool finds every place the agent can still spend, shuts them all,
 and writes a receipt showing the most that can still leave. Anyone can check the receipt against the chain.
 
-Status: tested on local Tempo nodes only, not on the public testnet or mainnet, and not audited.
+Status: tested on local Tempo nodes and on Tempo's public test network (Moderato). Not used on mainnet, and not audited.
 
 ## What a revoked key can still do
 
-Each row was run on a local Tempo node, with today's rules (T14) and the next version's (T15). `npm run lab` repeats it.
+Every row except the last was run on Tempo's public test network, and on local nodes with today's rules (T14) and the next
+version's (T15). `npm run lab` repeats them. The tests cover the last one.
 
 | Way out | After revoking the key |
 | --- | --- |
@@ -75,7 +76,7 @@ seller has already collected. After 15 minutes the owner withdraws whatever is l
   the thief and the sellers can take more than this, that a dishonest seller can reach it exactly, and that no rule that sees
   only the chain could do better without cheating an honest seller. The model covers keys, unused permissions,
   allowances and sessions. It does not cover exchange orders or redirected income, which are checked by tests.
-- **Attacked.** In 40 random trials (4,364 attack attempts) the thief never took more than the receipt said. A crooked
+- **Attacked.** In 48 random trials on local nodes (5,272 attack attempts) the thief never took more than the receipt said. A crooked
   seller took exactly the limit every time, so a smaller number would have been false.
 - **Bounded, not zero.** A thief working with the seller can still take what is in the session. Small deposits keep that small.
 
@@ -108,7 +109,8 @@ The owner sends it with `--sellers sellers.json`, a file that maps each seller's
 - Cards, prepaid credits and subscriptions outside Tempo. `--reported` copies what a provider says into the receipt,
   marked as not checked.
 - The stop needs a node that gives honest answers. Use one you trust, and verify the receipt on a second one.
-- Older contract-based sessions were tested against a stand-in contract written from the public specification, not the deployed one.
+- Checking reads the account's whole history, because a receipt that starts late could hide an older route. On the public
+  test network (50 million blocks) that took about 11 seconds.
 
 ## Run the tests
 
@@ -118,7 +120,7 @@ same repository:
 ```sh
 npx tsx lab/make-genesis.ts <tempo>/crates/chainspec/src/genesis/dev.json 14 dev-t14.json
 lab/start-node.sh dev-t14.json 8545      # leave it running
-npm test                                 # another node: TEMPO_RPC_URL=http://127.0.0.1:8645
+npm test                                 # another node: TEMPO_RPC_URL=https://rpc.moderato.tempo.xyz
 npx tsx lab/adversary.ts 8 1             # random attacks: trials, seed
 npx tsx lab/fifteen-minutes.ts           # the real wait, about 16 minutes
 npx tsx lab/command-line.ts              # the same through the command line

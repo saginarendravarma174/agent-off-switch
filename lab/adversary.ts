@@ -59,7 +59,7 @@ async function trial(id: number) {
   const attackers = [attack(), attack(), attack()]
   await new Promise((f) => setTimeout(f, int(0, 1500)))
   const send = async (calls: Call[]) => (await n.send(owner, calls, { nonceKey: 'expiring' })).transactionHash
-  const result = await stop({ client: n.pub, owner: owner.address, send })
+  const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, send })
   if (!result.complete) throw new Error(`trial ${id}: stop incomplete ${JSON.stringify(result.failed)}`)
   const receipt = makeReceipt(result.snapshot)
   after = true

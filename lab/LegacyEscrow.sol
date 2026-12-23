@@ -7,11 +7,12 @@ interface IERC20 {
 }
 
 /// Test stand-in for the contract-backed ("v1") session escrow, written from the MPP session spec and the ABI that
-/// mppx ships. It is not the deployed contract, whose code this repository does not have.
+/// mppx ships, for local nodes, which have no such contract. It is not the deployed contract; the tests use that one
+/// on the public test network.
 contract LegacyEscrow {
     struct Channel {
-        address payer; address payee; address token; address authorizedSigner;
-        uint128 deposit; uint128 settled; uint64 closeRequestedAt; bool finalized;
+        bool finalized; uint64 closeRequestedAt; address payer; address payee; address token; address authorizedSigner;
+        uint128 deposit; uint128 settled;
     }
     uint64 public constant CLOSE_GRACE_PERIOD = 15 minutes;
     bytes32 constant VOUCHER = keccak256("Voucher(bytes32 channelId,uint128 cumulativeAmount)");
@@ -26,7 +27,7 @@ contract LegacyEscrow {
     function open(address payee, address token, uint128 deposit, bytes32 salt, address signer) external returns (bytes32 id) {
         id = keccak256(abi.encode(msg.sender, payee, token, salt, signer, address(this), block.chainid));
         require(channels[id].deposit == 0 && deposit > 0);
-        channels[id] = Channel(msg.sender, payee, token, signer, deposit, 0, 0, false);
+        channels[id] = Channel(false, 0, msg.sender, payee, token, signer, deposit, 0);
         require(IERC20(token).transferFrom(msg.sender, address(this), deposit));
         emit ChannelOpened(id, msg.sender, payee, token, signer, salt, deposit);
     }

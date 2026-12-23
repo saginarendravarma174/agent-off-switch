@@ -33,11 +33,11 @@ test('a full stop shuts every route, and the dead key takes at most what the rec
   const unused = n.newKeyFor(owner)
   const permission = await (Actions.accessKey as any).signAuthorization(n.clientFor(owner), { accessKey: unused })
 
-  const before = makeReceipt(await new Scanner(n.pub, { owner: owner.address }).snapshot())
+  const before = makeReceipt(await new Scanner(n.pub, { owner: owner.address, fromBlock: n.startBlock }).snapshot())
   assert.equal(before.complete, false)
   assert.deepEqual(before.routes.map((r) => r.kind).sort(), ['allowance', 'key', 'receivePolicy', 'session', 'session'])
 
-  const result = await stop({ client: n.pub, owner: owner.address, send: sender(owner), unusedKeys: [unused.accessKeyAddress] })
+  const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, send: sender(owner), unusedKeys: [unused.accessKeyAddress] })
   assert.equal(result.complete, true, JSON.stringify(result.failed))
   const receipt = makeReceipt(result.snapshot)
   assert.equal(receipt.complete, true)
@@ -75,7 +75,7 @@ test('a seller closing during the stop does not break it', async () => {
     }
     return sender(owner)(calls)
   }
-  const result = await stop({ client: n.pub, owner: owner.address, send })
+  const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, send })
   assert.equal(result.complete, true)
   assert.deepEqual(makeReceipt(result.snapshot).atMost, {})
 })
@@ -97,7 +97,7 @@ test('a leftover key that cancels a close is found and shut on the next round', 
     if (first) await new Promise((r) => setTimeout(r, 3000)) // hold the revocation back so the spoiler wins the race
     return sender(owner)(calls)
   }
-  const result = await stop({ client: n.pub, owner: owner.address, send })
+  const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, send })
   assert.equal(result.complete, true)
   assert.equal(result.rounds, 2)
   assert.notEqual(makeReceipt(result.snapshot).withdrawableFrom, null)
@@ -114,7 +114,7 @@ test('stopping one agent leaves the others alone', async () => {
   const friend = n.newAccount()
   const c3 = await n.openChannel(bad, { payee: seller.address, deposit: usd(2), authorizedSigner: friend.address })
   await n.send(good, [tok('approve', [seller.address, usd(1)])])
-  const result = await stop({ client: n.pub, owner: owner.address, agents: [bad.accessKeyAddress], send: sender(owner) })
+  const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, agents: [bad.accessKeyAddress], send: sender(owner) })
   assert.equal(result.complete, true)
   assert.deepEqual(result.snapshot.routes.map((r: any) => r.channelId).sort(), [c1.channelId, c3.channelId].sort())
   await n.send(good, [tok('transfer', [seller.address, usd(1)])])
@@ -129,9 +129,9 @@ test('an exchange order that buys a worthless token is counted in full and cance
   const agent = n.newKeyFor(owner)
   await authorize(owner, agent)
   await n.send(agent, [tok('approve', [Addresses.stablecoinDex, usd(200)]), n.call(Addresses.stablecoinDex, Abis.stablecoinDex, 'place', [created.token, usd(150), true, 0])])
-  const before = await new Scanner(n.pub, { owner: owner.address }).snapshot()
+  const before = await new Scanner(n.pub, { owner: owner.address, fromBlock: n.startBlock }).snapshot()
   assert.ok(before.routes.some((r) => r.kind === 'order' && r.isBid && r.remaining === usd(150)))
-  const result = await stop({ client: n.pub, owner: owner.address, send: sender(owner) })
+  const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, send: sender(owner) })
   assert.equal(result.complete, true)
   assert.deepEqual(makeReceipt(result.snapshot).atMost, {})
 })
@@ -145,7 +145,7 @@ test('new owners can stop sessions the old main key still signs for', async () =
   const upgraded: any = await (Actions.accounts as any).upgradeSync(n.clientFor(owner), { owners: [x, y], threshold: 2, feeToken: PATH })
   assert.ok(upgraded)
   const account = (n.Account as any).fromConfig({ address: owner.address, kind: 'upgraded', owners: [x, y], threshold: 2 })
-  const result = await stop({ client: n.pub, owner: owner.address, send: sender(account, { nonceKey: undefined }), maxRounds: 4 })
+  const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, send: sender(account, { nonceKey: undefined }), maxRounds: 4 })
   assert.equal(result.complete, true, JSON.stringify(result.failed))
   const receipt = makeReceipt(result.snapshot)
   assert.equal(receipt.atMost[token], usd(9).toString())
@@ -156,15 +156,26 @@ test('new owners can stop sessions the old main key still signs for', async () =
 test('an edited receipt, and one that hides a session, are both caught', async () => {
   const [owner, seller] = await people(2)
   await n.openChannel(owner, { payee: seller.address, deposit: usd(4) })
-  const snapshot = await new Scanner(n.pub, { owner: owner.address }).snapshot()
+  const snapshot = await new Scanner(n.pub, { owner: owner.address, fromBlock: n.startBlock }).snapshot()
   const receipt = makeReceipt(snapshot)
   assert.equal((await verifyReceipt(n.pub, { ...receipt, atMost: {} })).ok, false)
   const hidden = makeReceipt({ ...snapshot, routes: [] }) // consistent digest, but a lie
   const check = await verifyReceipt(n.pub, hidden)
   assert.equal(check.ok, false)
   assert.ok(check.problems.includes('routes does not match the chain'))
-  const late = makeReceipt({ ...snapshot, fromBlock: snapshot.block.number, routes: [] })
-  assert.equal((await verifyReceipt(n.pub, late)).ok, false)
+})
+
+test('a receipt that starts late to hide an older route is caught, even if the account looked unused then', async () => {
+  const [owner, spender] = await people(2)
+  await n.send(owner, [n.call(PATH, Abis.tip20, 'approve', [spender.address, usd(4)])], { nonceKey: 'expiring' })
+  assert.equal(await n.pub.getTransactionCount({ address: owner.address }), 0, 'transactions with expiring nonces do not move the account nonce')
+  const fromBlock = (await n.pub.getBlockNumber({ cacheTime: 0 })) + 1n
+  while ((await n.pub.getBlockNumber({ cacheTime: 0 })) < fromBlock) await new Promise((done) => setTimeout(done, 200))
+  const late = makeReceipt(await new Scanner(n.pub, { owner: owner.address, fromBlock }).snapshot())
+  assert.equal(late.complete, true)
+  const check = await verifyReceipt(n.pub, late)
+  assert.equal(check.ok, false)
+  assert.ok(check.problems.includes('routes does not match the chain'))
 })
 
 test('one-agent mode refuses an admin key', async () => {

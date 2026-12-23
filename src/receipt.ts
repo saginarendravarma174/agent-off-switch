@@ -81,14 +81,18 @@ export function makeReceipt(snapshot: Snapshot, options: ReceiptOptions = {}): R
 
 export type Check = { ok: boolean; problems: string[] }
 
-/** Rebuilds the receipt from the chain, using any node, and compares. Trusts nothing in the receipt but its scope. */
-export async function verifyReceipt(client: Client, receipt: Receipt): Promise<Check> {
+/**
+ * Rebuilds the receipt from the chain, using any node, and compares. Reads the account's whole history, because a late
+ * `fromBlock` could hide older routes and an account that looks unused at that block may not be. With `trustFromBlock`
+ * it starts at the receipt's own first block, which is only right for a caller who knows when the account was made.
+ */
+export async function verifyReceipt(client: Client, receipt: Receipt, options: { trustFromBlock?: boolean } = {}): Promise<Check> {
   const problems: string[] = []
   if (digestOf(receipt) !== receipt.digest) problems.push('the receipt was edited: its digest does not match')
   const scanner = new Scanner(client, {
     owner: receipt.owner,
     agents: receipt.agents ?? undefined,
-    fromBlock: BigInt(receipt.fromBlock),
+    fromBlock: options.trustFromBlock ? BigInt(receipt.fromBlock) : 0n,
     legacyEscrow: receipt.legacyEscrow ?? undefined,
   })
   const snapshot = await scanner.snapshot(BigInt(receipt.block.number))
@@ -97,10 +101,6 @@ export async function verifyReceipt(client: Client, receipt: Receipt): Promise<C
   const fresh = makeReceipt(snapshot, { legacyEscrow: receipt.legacyEscrow ?? undefined })
   for (const field of ['block', 'complete', 'atMost', 'withdrawableFrom', 'routes', 'openEnded', 'notCovered'] as const)
     if (canonical(fresh[field]) !== canonical(receipt[field])) problems.push(`${field} does not match the chain`)
-  if (receipt.fromBlock !== '0') {
-    const nonce = await client.getTransactionCount({ address: receipt.owner, blockNumber: BigInt(receipt.fromBlock) })
-    if (nonce > 0) problems.push(`the account was already in use at block ${receipt.fromBlock}, so older routes may be missing`)
-  }
   return { ok: problems.length === 0, problems }
 }
 

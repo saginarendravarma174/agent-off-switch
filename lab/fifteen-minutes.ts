@@ -16,20 +16,20 @@ await (Actions.accessKey as any).authorizeSync(n.clientFor(owner), { accessKey: 
 const open = (payee: any, deposit: number) => n.openChannel(agent, { payee: payee.address, deposit: usd(deposit), authorizedSigner: agent.accessKeyAddress })
 const [a, b, c] = [await open(honest, 20), await open(crook, 8), await open(silent, 30)]
 const send = async (calls: Call[]) => (await n.send(owner, calls, { nonceKey: 'expiring' })).transactionHash
-const first = await stop({ client: n.pub, owner: owner!.address, send })
+const first = await stop({ client: n.pub, owner: owner!.address, fromBlock: n.startBlock, send })
 const receipt = makeReceipt(first.snapshot)
 log('stopped. at most', at(receipt), 'withdrawable from', new Date(receipt.withdrawableFrom! * 1000).toISOString().slice(11, 19), 'verified', (await verifyReceipt(n.pub, receipt)).ok)
 
 await n.send(honest, [chan('close', [desc(a), usd(5), usd(5), await n.voucher(agent, a, usd(5))])])
-log('honest seller closed for the $5 it delivered. at most', at(makeReceipt((await stop({ client: n.pub, owner: owner!.address, send })).snapshot)))
+log('honest seller closed for the $5 it delivered. at most', at(makeReceipt((await stop({ client: n.pub, owner: owner!.address, fromBlock: n.startBlock, send })).snapshot)))
 await n.send(crook, [chan('settle', [desc(b), usd(8), await n.voucher(agent, b, usd(8))])])
-log('dishonest seller took its whole $8 with a fresh IOU from the dead key. at most', at(makeReceipt((await stop({ client: n.pub, owner: owner!.address, send })).snapshot)))
+log('dishonest seller took its whole $8 with a fresh IOU from the dead key. at most', at(makeReceipt((await stop({ client: n.pub, owner: owner!.address, fromBlock: n.startBlock, send })).snapshot)))
 const early = await n.attempt(() => n.send(owner, [chan('withdraw', [desc(c)])]))
 log('owner tries to withdraw the silent seller\'s $30 early ->', early.ok ? 'worked' : early.why)
 
 const chainNow = async () => Number((await n.pub.getBlock()).timestamp)
 while ((await chainNow()) < receipt.withdrawableFrom!) await new Promise((r) => setTimeout(r, 5000))
-const last = await stop({ client: n.pub, owner: owner!.address, send })
+const last = await stop({ client: n.pub, owner: owner!.address, fromBlock: n.startBlock, send })
 const final = makeReceipt(last.snapshot)
 log('after the wait:', last.done.map((d) => d.does).join(', '), '. at most', at(final), 'sessions left', final.routes.length)
 const late = await n.attempt(async () => n.send(silent, [chan('settle', [desc(c), usd(30), await n.voucher(agent, c, usd(30))])]))

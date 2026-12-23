@@ -22,7 +22,7 @@ test('a real MPP seller keeps serving a revoked key until the stop, then refuses
   const mppx = Mppx.create({
     realm: '127.0.0.1',
     secretKey: 'test-only-secret-key-for-the-local-lab',
-    methods: [tempo.session({ getClient: () => sellerClient, account: seller, recipient: seller.address, currencies: [PATH], chainId: 1337, store } as any)],
+    methods: [tempo.session({ getClient: () => sellerClient, account: seller, recipient: seller.address, currencies: [PATH], chainId: n.chain.id, store } as any)],
   } as any) as any
   let served = 0
   const before = await n.balance(seller.address)
@@ -50,7 +50,7 @@ test('a real MPP seller keeps serving a revoked key until the stop, then refuses
     assert.equal(served, 5)
 
     // The off switch.
-    const result = await stop({ client: n.pub, owner: owner.address, send: async (calls) => (await n.send(owner, calls, { nonceKey: 'expiring' })).transactionHash })
+    const result = await stop({ client: n.pub, owner: owner.address, fromBlock: n.startBlock, send: async (calls) => (await n.send(owner, calls, { nonceKey: 'expiring' })).transactionHash })
     assert.equal(result.complete, true)
     const receipt = makeReceipt(result.snapshot)
     assert.ok(BigInt(receipt.atMost[PATH.toLowerCase()]!) <= usd(20))
@@ -83,9 +83,9 @@ test('a stop notice does nothing unless the payer asked to close on the chain', 
   let closes = 0
   const handle = stopEndpoint({ client: n.pub, close: async () => { closes++; return 'closed' } })
   const post = (body: unknown) => handle(new Request('http://x' + STOP_PATH, { method: 'POST', body: JSON.stringify(body) }))
-  const answer: any = await (await post({ chainId: 1337, channelIds: [c.channelId] })).json()
+  const answer: any = await (await post({ chainId: n.chain.id, channelIds: [c.channelId] })).json()
   assert.equal(answer.sessions[0].outcome, 'no close request on the chain')
   assert.equal(closes, 0)
   assert.equal((await post({ chainId: 1, channelIds: [c.channelId] })).status, 400)
-  assert.equal((await post({ chainId: 1337, channelIds: ['nope'] })).status, 400)
+  assert.equal((await post({ chainId: n.chain.id, channelIds: ['nope'] })).status, 400)
 })
