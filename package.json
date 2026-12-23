@@ -18,7 +18,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "lab": "tsx lab/measure.ts",
+    "lab": "tsx lab/survivors.ts",
     "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
