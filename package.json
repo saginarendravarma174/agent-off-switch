@@ -1,7 +1,7 @@
 {
   "name": "agent-off-switch",
-  "version": "0.1.0",
-  "description": "Stop an AI agent's spending on Tempo and prove the most that can still leave.",
+  "version": "0.2.0",
+  "description": "Stop an AI agent's spending on Tempo (MPP) or x402, and prove the most that can still leave.",
   "type": "module",
   "license": "MIT",
   "bin": {
@@ -19,7 +19,11 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "lab": "tsx lab/survivors.ts",
-    "test": "node --import tsx --test test/*.test.ts"
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:offline": "node --import tsx --test test/probe.test.ts test/logs.test.ts",
+    "test:tempo": "node --import tsx --test test/stop.test.ts test/seller.test.ts test/edge.test.ts",
+    "test:x402": "node --import tsx --test test/x402.test.ts",
+    "proof": "lean proof/OffSwitch.lean && lean proof/X402.lean"
   },
   "dependencies": {
     "viem": "^2.58.15"
@@ -36,5 +40,14 @@
   },
   "peerDependencies": {
     "viem": "^2.58.15"
-  }
+  },
+  "keywords": [
+    "tempo",
+    "mpp",
+    "x402",
+    "ai-agents",
+    "payments",
+    "kill-switch",
+    "security"
+  ]
 }

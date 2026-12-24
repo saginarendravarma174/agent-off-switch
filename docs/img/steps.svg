@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-labelledby="t d">
+  <title id="t">What the stop does, in order</title>
+  <desc id="d">Five steps in order. First every access key is revoked, because a live key could undo the rest. Second the receive policy is reset, so income is not redirected. Third every allowance is cleared. Fourth exchange orders are cancelled. Fifth the chain is asked to close every session. Then the chain is read again and the steps repeat until nothing new turns up, which catches a thief who reopens something during the stop. Last, the receipt is written.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .dim { fill: #94a3b8; }
+    .faint { fill: #64748b; }
+    .node { fill: #1e293b; stroke: #334155; stroke-width: 1.5; }
+    .num { fill: #fda4af; font-weight: 700; }
+    .anim { opacity: 0; animation-duration: 16s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+    .s1 { animation-name: s1; } .s2 { animation-name: s2; } .s3 { animation-name: s3; } .s4 { animation-name: s4; } .s5 { animation-name: s5; }
+    @keyframes s1 { 0%, 3% {opacity:0} 6%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes s2 { 0%, 13% {opacity:0} 16%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes s3 { 0%, 23% {opacity:0} 26%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes s4 { 0%, 33% {opacity:0} 36%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes s5 { 0%, 43% {opacity:0} 46%, 96% {opacity:1} 100% {opacity:0} }
+    .loop { animation-name: loop; offset-path: path("M840 196 V246 H120 V204"); offset-rotate: 0deg; }
+    @keyframes loop { 0%, 52% {opacity:0; offset-distance:0%} 54% {opacity:1; offset-distance:0%} 70% {opacity:1; offset-distance:100%} 72%, 100% {opacity:0; offset-distance:100%} }
+    .again { animation-name: again; }
+    @keyframes again { 0%, 54% {opacity:0} 57%, 72% {opacity:1} 75%, 100% {opacity:0} }
+    .rc { animation-name: rc; }
+    @keyframes rc { 0%, 76% {opacity:0} 80%, 96% {opacity:1} 100% {opacity:0} }
+    @media (prefers-reduced-motion: reduce) { .anim { animation: none; opacity: 1; } .loop, .again { display: none; } }
+  </style>
+
+  <rect x="1" y="1" width="958" height="398" rx="16" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+  <text x="40" y="46" font-size="11.5" letter-spacing="1.5" style="fill:#fda4af">THE STOP, IN ORDER · KEYS FIRST, BECAUSE A LIVE KEY CAN UNDO THE REST</text>
+
+  <!-- boxes -->
+  <g>
+    <rect class="node" x="40" y="76" width="160" height="120" rx="12"/>
+    <rect class="node" x="220" y="76" width="160" height="120" rx="12"/>
+    <rect class="node" x="400" y="76" width="160" height="120" rx="12"/>
+    <rect class="node" x="580" y="76" width="160" height="120" rx="12"/>
+    <rect class="node" x="760" y="76" width="160" height="120" rx="12"/>
+  </g>
+  <g fill="#475569"><path d="M212 136 l-8 -5 v10 z"/><path d="M392 136 l-8 -5 v10 z"/><path d="M572 136 l-8 -5 v10 z"/><path d="M752 136 l-8 -5 v10 z"/></g>
+  <g class="anim s1"><rect x="40" y="76" width="160" height="120" rx="12" fill="#052e16" stroke="#22c55e" stroke-width="2"/></g>
+  <g class="anim s2"><rect x="220" y="76" width="160" height="120" rx="12" fill="#052e16" stroke="#22c55e" stroke-width="2"/></g>
+  <g class="anim s3"><rect x="400" y="76" width="160" height="120" rx="12" fill="#052e16" stroke="#22c55e" stroke-width="2"/></g>
+  <g class="anim s4"><rect x="580" y="76" width="160" height="120" rx="12" fill="#052e16" stroke="#22c55e" stroke-width="2"/></g>
+  <g class="anim s5"><rect x="760" y="76" width="160" height="120" rx="12" fill="#451a03" stroke="#f59e0b" stroke-width="2"/></g>
+
+  <g font-size="14" font-weight="600">
+    <text x="56" y="104"><tspan class="num">1</tspan><tspan dx="7">Revoke keys</tspan></text>
+    <text x="236" y="104"><tspan class="num">2</tspan><tspan dx="7">Reset income</tspan></text>
+    <text x="416" y="104"><tspan class="num">3</tspan><tspan dx="7">Clear allowances</tspan></text>
+    <text x="596" y="104"><tspan class="num">4</tspan><tspan dx="7">Cancel orders</tspan></text>
+    <text x="776" y="104"><tspan class="num">5</tspan><tspan dx="7">Close sessions</tspan></text>
+  </g>
+  <g font-size="12" class="dim">
+    <text x="56" y="130">every access key, and</text><text x="56" y="147">unused permissions</text><text x="56" y="164">that you name</text>
+    <text x="236" y="130">so money sent to you</text><text x="236" y="147">is not redirected or</text><text x="236" y="164">held back</text>
+    <text x="416" y="130">so nobody can pull</text><text x="416" y="147">money with an old</text><text x="416" y="164">approval</text>
+    <text x="596" y="130">so an open order</text><text x="596" y="147">cannot swap your</text><text x="596" y="164">money away</text>
+    <text x="776" y="130">ask the chain; sellers</text><text x="776" y="147">get 15 minutes to</text><text x="776" y="164">collect what is owed</text>
+  </g>
+
+  <!-- look again -->
+  <path d="M840 196 V246 H120 V204" stroke="#475569" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
+  <path d="M120 198 l-6 10 h12 z" fill="#475569"/>
+  <circle class="anim loop" r="7" fill="#fb7185"/>
+  <text x="480" y="272" text-anchor="middle" font-size="13" class="dim">Read the chain again. Repeat until nothing new turns up.</text>
+  <text class="anim again" x="480" y="292" text-anchor="middle" font-size="12" style="fill:#fda4af">This catches a thief who reopens something during the stop.</text>
+
+  <!-- receipt -->
+  <path d="M40 312 H920" stroke="#1e293b" stroke-width="1.5"/>
+  <rect x="40" y="328" width="880" height="48" rx="10" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="60" y="357" font-size="13.5" class="dim">Then the receipt is written:</text>
+  <g class="anim rc">
+    <rect x="40" y="328" width="880" height="48" rx="10" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="60" y="357" font-size="13.5" style="fill:#c4b5fd">Then the receipt is written:</text>
+    <text x="246" y="357" font-size="13.5">what is still closing, the most that can still leave, and when the rest comes back.</text>
+  </g>
+</svg>

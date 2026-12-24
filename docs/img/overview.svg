@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-labelledby="t d">
+  <title id="t">What the off switch does after an agent's key is stolen</title>
+  <desc id="d">An AI agent's key is stolen and the owner revokes it. New payments are blocked, but a payment session the key opened still pays the seller, because the revoked key can still sign IOUs for it. The off switch asks the chain to close every session and clears every other route. It writes a receipt stating the most that can still leave. After a 15-minute wait, the rest of the deposit returns to the owner.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .dim { fill: #94a3b8; }
+    .faint { fill: #64748b; }
+    .node { fill: #1e293b; stroke: #334155; stroke-width: 1.5; }
+    .wire { stroke: #475569; stroke-width: 2; fill: none; }
+    .anim { opacity: 0; animation-duration: 22s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+    .still { display: none; }
+
+    .cap1 { animation-name: cap1; } .cap2 { animation-name: cap2; } .cap3 { animation-name: cap3; } .cap4 { animation-name: cap4; }
+    @keyframes cap1 { 0% {opacity:0} 1.5%, 23% {opacity:1} 25%, 100% {opacity:0} }
+    @keyframes cap2 { 0%, 25% {opacity:0} 26.5%, 48% {opacity:1} 50%, 100% {opacity:0} }
+    @keyframes cap3 { 0%, 50% {opacity:0} 51.5%, 73% {opacity:1} 75%, 100% {opacity:0} }
+    @keyframes cap4 { 0%, 75% {opacity:0} 76.5%, 98% {opacity:1} 100% {opacity:0} }
+
+    /* 1: the owner revokes the key; a new payment from it bounces */
+    .revoke { animation-name: revoke; } .dead { animation-name: dead; } .bounce { animation-name: bounce; } .blocked { animation-name: blocked; }
+    @keyframes revoke { 0% {opacity:0; transform:translate(0,0)} 2% {opacity:1; transform:translate(0,0)} 8% {opacity:1; transform:translate(-246px,92px)} 9.5%, 100% {opacity:0; transform:translate(-246px,92px)} }
+    @keyframes dead { 0%, 8% {opacity:0} 9.5%, 98% {opacity:1} 100% {opacity:0} }
+    @keyframes bounce { 0%, 12% {opacity:0; transform:translate(0,0)} 13% {opacity:1; transform:translate(0,0)} 17% {opacity:1; transform:translate(74px,0)} 21% {opacity:1; transform:translate(0,0)} 22.5%, 100% {opacity:0; transform:translate(0,0)} }
+    @keyframes blocked { 0%, 16% {opacity:0} 17.5%, 23% {opacity:1} 25%, 100% {opacity:0} }
+
+    /* 2: the session still pays */
+    .iou { animation-name: iou; } .pay { animation-name: pay; } .paying { animation-name: paying; } .fill2 { animation-name: fill2; }
+    @keyframes iou { 0%, 26% {opacity:0; transform:translate(0,0)} 27% {opacity:1; transform:translate(0,0)} 33% {opacity:1; transform:translate(130px,0)} 34.5%, 100% {opacity:0; transform:translate(130px,0)} }
+    @keyframes pay { 0%, 34% {opacity:0; transform:translate(0,0)} 35% {opacity:1; transform:translate(0,0)} 41% {opacity:1; transform:translate(130px,0)} 42.5%, 100% {opacity:0; transform:translate(130px,0)} }
+    @keyframes paying { 0%, 33% {opacity:0} 34.5%, 48% {opacity:1} 50%, 100% {opacity:0} }
+    @keyframes fill2 { 0%, 34% {opacity:0} 42%, 98% {opacity:1} 100% {opacity:0} }
+
+    /* 3: the stop */
+    .stop { animation-name: stop; } .closing { animation-name: closing; } .ring { animation-name: ring; }
+    @keyframes stop { 0%, 51% {opacity:0; transform:translate(0,0)} 52% {opacity:1; transform:translate(0,0)} 58% {opacity:1; transform:translate(0,58px)} 59.5%, 100% {opacity:0; transform:translate(0,58px)} }
+    @keyframes closing { 0%, 58% {opacity:0} 59.5%, 82% {opacity:1} 84%, 100% {opacity:0} }
+    @keyframes ring { 0%, 58% {opacity:0} 59.5%, 98% {opacity:1} 100% {opacity:0} }
+
+    /* 4: the receipt, and the rest comes back */
+    .receipt { animation-name: receipt; } .back { animation-name: back; } .closed { animation-name: closed; }
+    @keyframes receipt { 0%, 62% {opacity:0} 64%, 98% {opacity:1} 100% {opacity:0} }
+    @keyframes back { 0%, 82% {opacity:0; transform:translate(0,0)} 83% {opacity:1; transform:translate(0,0)} 89% {opacity:1; transform:translate(0,-58px)} 90.5%, 100% {opacity:0; transform:translate(0,-58px)} }
+    @keyframes closed { 0%, 82.5% {opacity:0} 84%, 98% {opacity:1} 100% {opacity:0} }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim { display: none; animation: none; }
+      .still { display: inline; }
+    }
+  </style>
+
+  <rect x="1" y="1" width="958" height="468" rx="16" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- wires -->
+  <path class="wire" d="M240 270 H362"/><path d="M370 270 l-10 -6 v12 z" fill="#475569"/>
+  <path class="wire" d="M590 270 H712"/><path d="M720 270 l-10 -6 v12 z" fill="#475569"/>
+  <path class="wire" d="M480 124 V182" stroke-dasharray="5 5"/>
+  <text x="305" y="256" text-anchor="middle" font-size="12" class="faint">signs IOUs</text>
+  <text x="651" y="256" text-anchor="middle" font-size="12" class="faint">collects</text>
+
+  <!-- owner -->
+  <rect x="380" y="46" width="200" height="78" rx="12" fill="#2a0f1a" stroke="#fb7185" stroke-width="2"/>
+  <text x="480" y="78" text-anchor="middle" font-size="17" font-weight="700" style="fill:#fda4af">You, with the off switch</text>
+  <text x="480" y="102" text-anchor="middle" font-size="12.5" class="dim">hold the account's main key</text>
+
+  <!-- agent -->
+  <rect class="node" x="40" y="210" width="200" height="120" rx="12"/>
+  <text x="140" y="248" text-anchor="middle" font-size="17" font-weight="600">AI agent's key</text>
+  <text x="140" y="271" text-anchor="middle" font-size="12.5" class="dim">stolen, or misbehaving</text>
+  <g class="anim dead"><rect x="76" y="288" width="128" height="26" rx="13" fill="#450a0a" stroke="#ef4444"/><text x="140" y="306" text-anchor="middle" font-size="12" font-weight="700" style="fill:#fca5a5">REVOKED</text></g>
+
+  <!-- session -->
+  <rect x="370" y="190" width="220" height="164" rx="14" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+  <rect class="anim ring" x="370" y="190" width="220" height="164" rx="14" fill="none" stroke="#fb7185" stroke-width="2.5"/>
+  <text x="480" y="222" text-anchor="middle" font-size="17" font-weight="600">Payment session</text>
+  <text x="480" y="244" text-anchor="middle" font-size="12.5" class="dim">$20 deposited for one seller</text>
+  <rect x="394" y="258" width="172" height="12" rx="6" fill="#0f172a" stroke="#334155"/>
+  <rect class="anim fill2" x="394" y="258" width="69" height="12" rx="6" fill="#ef4444"/>
+  <text x="394" y="288" font-size="11" class="faint">paid out</text>
+  <text x="566" y="288" text-anchor="end" font-size="11" class="faint">$20</text>
+
+  <!-- seller -->
+  <rect class="node" x="720" y="210" width="200" height="120" rx="12"/>
+  <text x="820" y="262" text-anchor="middle" font-size="17" font-weight="600">Seller</text>
+  <text x="820" y="286" text-anchor="middle" font-size="12.5" class="dim">cashes the IOUs it is shown</text>
+
+  <!-- what moves -->
+  <circle class="anim revoke" cx="390" cy="118" r="7" fill="#fb7185"/>
+  <circle class="anim bounce" cx="250" cy="296" r="7" fill="#38bdf8"/>
+  <g class="anim blocked"><rect x="240" y="312" width="130" height="24" rx="12" fill="#052e16" stroke="#22c55e"/><text x="305" y="328" text-anchor="middle" font-size="11.5" style="fill:#4ade80">new payment blocked</text></g>
+  <circle class="anim iou" cx="240" cy="270" r="7" fill="#f59e0b"/>
+  <circle class="anim pay" cx="590" cy="270" r="7" fill="#ef4444"/>
+  <circle class="anim stop" cx="480" cy="124" r="7" fill="#fb7185"/>
+  <circle class="anim back" cx="480" cy="182" r="7" fill="#22c55e"/>
+
+  <g class="anim paying"><rect x="384" y="306" width="192" height="30" rx="15" fill="#450a0a" stroke="#ef4444"/><text x="480" y="326" text-anchor="middle" font-size="12.5" style="fill:#fca5a5">still paying · $8 of $20 gone</text></g>
+  <g class="anim closing"><rect x="384" y="306" width="192" height="30" rx="15" fill="#451a03" stroke="#f59e0b"/><text x="480" y="326" text-anchor="middle" font-size="12.5" style="fill:#fbbf24">closing · 15 minute wait</text></g>
+  <g class="anim closed"><rect x="384" y="306" width="192" height="30" rx="15" fill="#052e16" stroke="#22c55e"/><text x="480" y="326" text-anchor="middle" font-size="12.5" style="fill:#4ade80">closed · $12 came back</text></g>
+
+  <g class="anim receipt">
+    <rect x="610" y="52" width="254" height="66" rx="10" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="626" y="76" font-size="11.5" letter-spacing="1.2" style="fill:#c4b5fd">RECEIPT</text>
+    <text x="626" y="100" font-size="13.5" class="mono">at most $12 more can leave</text>
+  </g>
+
+  <!-- captions -->
+  <path d="M40 384 H920" stroke="#1e293b" stroke-width="1.5"/>
+  <g font-size="15.5" text-anchor="middle">
+    <text class="anim cap1" x="480" y="426"><tspan class="faint">1 of 4   </tspan>You revoke the agent's key. New payments from it are blocked.</text>
+    <text class="anim cap2" x="480" y="426"><tspan class="faint">2 of 4   </tspan>The session it opened still pays. The revoked key signs, the seller collects.</text>
+    <text class="anim cap3" x="480" y="426"><tspan class="faint">3 of 4   </tspan>The off switch asks the chain to close every session and shuts every other route.</text>
+    <text class="anim cap4" x="480" y="426"><tspan class="faint">4 of 4   </tspan>A receipt states the most that can still leave. After the wait, the rest comes back.</text>
+  </g>
+  <g class="still" font-size="13">
+    <text x="48" y="412"><tspan class="faint">1  </tspan>You revoke the agent's key. New payments are blocked.</text>
+    <text x="48" y="438"><tspan class="faint">2  </tspan>The session it opened still pays the seller.</text>
+    <text x="500" y="412"><tspan class="faint">3  </tspan>The off switch closes every session and other route.</text>
+    <text x="500" y="438"><tspan class="faint">4  </tspan>A receipt states the limit. The rest comes back.</text>
+  </g>
+</svg>

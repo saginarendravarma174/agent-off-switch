@@ -4,8 +4,12 @@ import { bound } from './bound.ts'
 import { CLOSE_GRACE_SECONDS, type Client, events, legacyEscrow, lower, readLogs } from './chain.ts'
 import { type Route, Scanner, type Session, type Snapshot, label } from './scan.ts'
 
-/** Spending the chain can't show, such as a virtual card or prepaid credits. Copied from whoever reports it, never verified. */
-export type Reported = { name: string; state: 'stopped' | 'open' | 'unknown'; atMost?: string | undefined; source: string; asOf: string }
+/**
+ * Spending the chain can't show, such as a virtual card or prepaid credits. `how` says where the entry comes from:
+ * "asked" means this tool asked the provider with the key itself (see probe.ts); anything else was copied from a file.
+ * Neither is proof in the way a chain check is.
+ */
+export type Reported = { name: string; state: 'stopped' | 'open' | 'unknown'; atMost?: string | undefined; source: string; asOf: string; how?: 'asked' | 'copied' | undefined }
 
 export type Receipt = {
   version: 1
@@ -42,9 +46,9 @@ export const NOT_COVERED = [
   'Network fees the owner pays to finish the stop.',
 ]
 
-const plain = (value: unknown): any => JSON.parse(JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? v.toString() : v)))
+export const plain = (value: unknown): any => JSON.parse(JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? v.toString() : v)))
 /** JSON with sorted keys, so the digest does not depend on field order. */
-function canonical(value: any): string {
+export function canonical(value: any): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
   if (value && typeof value === 'object')
     return `{${Object.keys(value)
@@ -54,7 +58,7 @@ function canonical(value: any): string {
       .join(',')}}`
   return JSON.stringify(value)
 }
-const digestOf = ({ digest: _, ...rest }: Omit<Receipt, 'digest'> & { digest?: Hex }) => keccak256(toHex(canonical(rest)))
+export const digestOf = ({ digest: _, ...rest }: Record<string, unknown>): Hex => keccak256(toHex(canonical(rest)))
 
 export type ReceiptOptions = { reported?: Reported[] | undefined; burnedUnusedKeys?: Address[] | undefined; legacyEscrow?: Address | undefined }
 

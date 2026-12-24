@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-labelledby="t d">
+  <title id="t">How anyone can check a receipt</title>
+  <desc id="d">A receipt names the account, the block it describes, every route still open, the most that can still leave, and the time from which the rest can be withdrawn. Anyone can check it without trusting its author: the tool rebuilds the same receipt from the chain, on any node, and compares. The digest shows whether the file was edited, the block hash shows whether it describes this chain's history, and the routes are read again from the account's whole history, so a receipt that hides a session or starts late is caught.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .dim { fill: #94a3b8; }
+    .faint { fill: #64748b; }
+    .key { fill: #c4b5fd; }
+    .anim { animation-duration: 14s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+    .scan { opacity: 0; animation-name: scan; }
+    @keyframes scan { 0%, 4% {opacity:0; transform:translate(0,0)} 8% {opacity:1; transform:translate(0,0)} 40% {opacity:1; transform:translate(0,236px)} 44%, 100% {opacity:0; transform:translate(0,236px)} }
+    .c { opacity: 0; }
+    .c1 { animation-name: c1; } .c2 { animation-name: c2; } .c3 { animation-name: c3; } .c4 { animation-name: c4; } .ok { animation-name: ok; }
+    @keyframes c1 { 0%, 14% {opacity:0} 18%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes c2 { 0%, 24% {opacity:0} 28%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes c3 { 0%, 34% {opacity:0} 38%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes c4 { 0%, 44% {opacity:0} 48%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes ok { 0%, 54% {opacity:0} 58%, 96% {opacity:1} 100% {opacity:0} }
+    @media (prefers-reduced-motion: reduce) {
+      .anim { animation: none; }
+      .scan { display: none; }
+      .c { opacity: 1; }
+    }
+  </style>
+  <defs>
+    <clipPath id="card"><rect x="40" y="64" width="400" height="296" rx="10"/></clipPath>
+    <linearGradient id="beam" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity="0"/><stop offset="0.8" stop-color="#a78bfa" stop-opacity="0.25"/><stop offset="1" stop-color="#c4b5fd" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="398" rx="16" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- the receipt -->
+  <text x="40" y="46" font-size="11.5" letter-spacing="1.5" class="key">THE RECEIPT · receipt.json (values shortened)</text>
+  <rect x="40" y="64" width="400" height="296" rx="10" fill="#020617" stroke="#a78bfa" stroke-width="1.5"/>
+  <g font-size="12.5" class="mono">
+    <text x="60" y="96"><tspan class="key">owner</tspan><tspan x="212">0x7a3f…c41e</tspan></text>
+    <text x="60" y="124"><tspan class="key">block</tspan><tspan x="212">51,204,337  0x9be2…07aa</tspan></text>
+    <text x="60" y="152"><tspan class="key">routes</tspan><tspan x="212">3 sessions, all closing</tspan></text>
+    <text x="60" y="180"><tspan class="key">complete</tspan><tspan x="212">true</tspan></text>
+    <text x="60" y="208"><tspan class="key">atMost</tspan><tspan x="212">58.00 pathUSD</tspan></text>
+    <text x="60" y="236"><tspan class="key">withdrawableFrom</tspan><tspan x="212">23:25:10 UTC</tspan></text>
+    <text x="60" y="264"><tspan class="key">openEnded</tspan><tspan x="212">none</tspan></text>
+    <text x="60" y="292"><tspan class="key">notCovered</tspan><tspan x="212">7 plain statements</tspan></text>
+    <text x="60" y="332"><tspan class="key">digest</tspan><tspan x="212">0x51c8…e9d3</tspan></text>
+  </g>
+  <path d="M60 306 H420" stroke="#1e293b"/>
+  <g clip-path="url(#card)"><rect class="anim scan" x="40" y="54" width="400" height="60" fill="url(#beam)"/></g>
+
+  <!-- arrow -->
+  <path d="M452 212 H500" stroke="#475569" stroke-width="2"/><path d="M508 212 l-10 -6 v12 z" fill="#475569"/>
+  <text x="480" y="196" text-anchor="middle" font-size="11.5" class="faint">verify</text>
+
+  <!-- the checks -->
+  <text x="524" y="46" font-size="11.5" letter-spacing="1.5" class="dim">ANYONE, ON ANY NODE THEY TRUST</text>
+  <g font-size="13.5">
+    <g class="anim c c1">
+      <circle cx="536" cy="88" r="9" fill="#052e16" stroke="#22c55e" stroke-width="1.6"/><path d="M531.500 88 l3.500 3.500 l5.500 -7" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="558" y="86" font-weight="600">The file was not edited</text>
+      <text x="558" y="105" font-size="12" class="dim">its digest matches its contents</text>
+    </g>
+    <g class="anim c c2">
+      <circle cx="536" cy="146" r="9" fill="#052e16" stroke="#22c55e" stroke-width="1.6"/><path d="M531.500 146 l3.500 3.500 l5.500 -7" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="558" y="144" font-weight="600">It describes this chain's history</text>
+      <text x="558" y="163" font-size="12" class="dim">the block hash is the one the node has</text>
+    </g>
+    <g class="anim c c3">
+      <circle cx="536" cy="204" r="9" fill="#052e16" stroke="#22c55e" stroke-width="1.6"/><path d="M531.500 204 l3.500 3.500 l5.500 -7" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="558" y="202" font-weight="600">No route is hidden</text>
+      <text x="558" y="221" font-size="12" class="dim">routes are read again from the account's whole history</text>
+    </g>
+    <g class="anim c c4">
+      <circle cx="536" cy="262" r="9" fill="#052e16" stroke="#22c55e" stroke-width="1.6"/><path d="M531.500 262 l3.500 3.500 l5.500 -7" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="558" y="260" font-weight="600">The limit is the right number</text>
+      <text x="558" y="279" font-size="12" class="dim">worked out again from those routes, at that block</text>
+    </g>
+  </g>
+  <g class="anim c ok">
+    <rect x="524" y="308" width="396" height="52" rx="10" fill="#052e16" stroke="#22c55e" stroke-width="1.5"/>
+    <text x="544" y="340" font-size="14" class="mono" style="fill:#4ade80">The receipt matches the chain.</text>
+  </g>
+</svg>

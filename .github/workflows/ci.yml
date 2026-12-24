@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The workflow only reads the code. It holds no secrets and publishes nothing.
+permissions:
+  contents: read
+
+# Everything downloaded below is pinned to one version and checked against a known SHA-256 before it runs.
+jobs:
+  checks:
+    name: Types, build and tests without a network
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned to exact commits, not to tags that can be moved.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test:offline
+
+  x402:
+    name: x402 tests on a local EVM chain
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Get anvil (Foundry 1.5.1)
+        run: |
+          curl -sSfL -o foundry.tgz https://github.com/foundry-rs/foundry/releases/download/v1.5.1/foundry_v1.5.1_linux_amd64.tar.gz
+          echo "73640b01bd9ed29fdb4965085099371f8cf0dbbec3e2086cf54564efc4dcfe88  foundry.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/foundry" && tar -xzf foundry.tgz -C "$RUNNER_TEMP/foundry" anvil
+      - run: npm ci --ignore-scripts
+      - name: Start the chain and run the tests
+        run: |
+          "$RUNNER_TEMP/foundry/anvil" --port 8546 --silent &
+          for i in $(seq 1 30); do
+            curl -s -X POST -H 'content-type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' http://127.0.0.1:8546 | grep -q result && break
+            sleep 1
+          done
+          npm run test:x402
+          npx tsx lab/x402/adversary.ts 6 1
+
+  tempo:
+    name: Tempo tests on a local node
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Get the Tempo node (1.19.4) and its development genesis
+        run: |
+          curl -sSfL -o tempo.tgz https://github.com/tempoxyz/tempo/releases/download/tempo/v1.19.4/tempo-v1.19.4-x86_64-unknown-linux-gnu.tar.gz
+          echo "be7630c2a7f21e8e83f1b31cf3c74ac92b6649f32d9338616ef83e49e89f392d  tempo.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/tempo" && tar -xzf tempo.tgz -C "$RUNNER_TEMP/tempo"
+          mv "$RUNNER_TEMP/tempo/tempo-v1.19.4-x86_64-unknown-linux-gnu" "$RUNNER_TEMP/tempo/tempo"
+          chmod +x "$RUNNER_TEMP/tempo/tempo"
+          echo "$RUNNER_TEMP/tempo" >> "$GITHUB_PATH"
+          curl -sSfL -o "$RUNNER_TEMP/dev.json" https://raw.githubusercontent.com/tempoxyz/tempo/refs/tags/tempo/v1.19.4/crates/chainspec/src/genesis/dev.json
+          echo "0e774ac97d3e8839777ed3ca378fa0cdcdff291f632d0b1fda54973fcc750b9a  $RUNNER_TEMP/dev.json" | sha256sum -c -
+      - run: npm ci --ignore-scripts
+      - name: Start the node with today's rules (T14) and run the tests
+        run: |
+          npx tsx lab/make-genesis.ts "$RUNNER_TEMP/dev.json" 14 "$RUNNER_TEMP/dev-t14.json"
+          lab/start-node.sh "$RUNNER_TEMP/dev-t14.json" 8545 > "$RUNNER_TEMP/node.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -s -X POST -H 'content-type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' http://127.0.0.1:8545 | grep -q result && break
+            sleep 1
+          done
+          npm run test:tempo
+      - name: Show the node's log if something failed
+        if: failure()
+        run: tail -n 80 "$RUNNER_TEMP/node.log"
+
+  proofs:
+    name: Lean proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get Lean 4.37.1
+        run: |
+          curl -sSfL -o lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux.tar.zst
+          echo "dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1  lean.tar.zst" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/lean" && tar --zstd -xf lean.tar.zst -C "$RUNNER_TEMP/lean" && rm lean.tar.zst
+          echo "$RUNNER_TEMP/lean/lean-4.37.1-linux/bin" >> "$GITHUB_PATH"
+      - name: Check both proofs, and that neither leans on an unproved step
+        run: |
+          lean proof/OffSwitch.lean | tee off-switch.txt
+          lean proof/X402.lean | tee x402.txt
+          ! grep -q sorryAx off-switch.txt x402.txt

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" role="img" aria-labelledby="t d">
+  <title id="t">Where the off switch fits, and what it covers</title>
+  <desc id="d">Left: the life of an agent that pays. While it runs, limits and approvals hold it back; that is the job of wallets and tools such as Tagout. When something goes wrong, the owner revokes its key. The off switch is the step after that: it shuts what the revoked key left open and proves the limit. Right: what is covered. On Tempo: sessions, access keys, allowances, exchange orders and the receive policy, checked on the chain and proved. On x402 chains such as Base: prepaid channels, holds and allowances, checked on the chain and proved, and run on a local chain only. Outside any chain: cards and prepaid credits are asked about, which is an answer and not a proof. Not covered: the account's own main key, and money held by other contracts.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .dim { fill: #94a3b8; }
+    .faint { fill: #64748b; }
+    .anim { animation-duration: 9s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+    .pulse { animation-name: pulse; }
+    @keyframes pulse { 0%, 100% {opacity: 0.25} 50% {opacity: 1} }
+    .drop { animation-name: drop; }
+    @keyframes drop { 0% {opacity:0; transform:translate(0,0)} 8% {opacity:1; transform:translate(0,0)} 70% {opacity:1; transform:translate(0,196px)} 80%, 100% {opacity:0; transform:translate(0,196px)} }
+    @media (prefers-reduced-motion: reduce) { .anim { animation: none; } .drop { display: none; } .pulse { opacity: 1; } }
+  </style>
+
+  <rect x="1" y="1" width="958" height="428" rx="16" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- left: the life of an agent that pays -->
+  <text x="40" y="46" font-size="11.5" letter-spacing="1.5" class="dim">THE LIFE OF AN AGENT THAT PAYS</text>
+  <path d="M64 84 V372" stroke="#334155" stroke-width="2"/>
+  <circle class="anim drop" cx="64" cy="100" r="6" fill="#38bdf8"/>
+
+  <circle cx="64" cy="100" r="9" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="92" y="70" width="330" height="62" rx="10" fill="#1c1917" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="110" y="95" font-size="14.5" font-weight="600" style="fill:#fbbf24">While it runs: limits and approvals</text>
+  <text x="110" y="116" font-size="12.5" class="dim">wallet spending limits, Tagout, provider controls</text>
+
+  <circle cx="64" cy="198" r="9" fill="#0f172a" stroke="#ef4444" stroke-width="2"/>
+  <rect x="92" y="168" width="330" height="62" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <text x="110" y="193" font-size="14.5" font-weight="600">Something goes wrong: revoke its key</text>
+  <text x="110" y="214" font-size="12.5" class="dim">what every wallet offers today</text>
+
+  <circle cx="64" cy="296" r="9" fill="#0f172a" stroke="#fb7185" stroke-width="2"/>
+  <rect class="anim pulse" x="88" y="262" width="338" height="70" rx="12" fill="none" stroke="#fb7185" stroke-width="2"/>
+  <rect x="92" y="266" width="330" height="62" rx="10" fill="#2a0f1a" stroke="#fb7185" stroke-width="1.5"/>
+  <text x="110" y="291" font-size="14.5" font-weight="700" style="fill:#fda4af">Then: the off switch</text>
+  <text x="110" y="312" font-size="12.5" class="dim">shuts what is still open, and proves the limit</text>
+
+  <text x="92" y="366" font-size="12.5" class="faint">The first two exist. This project is the third.</text>
+
+  <!-- right: what is covered -->
+  <text x="500" y="46" font-size="11.5" letter-spacing="1.5" class="dim">WHAT IT COVERS</text>
+
+  <rect x="500" y="70" width="420" height="76" rx="10" fill="#052e16" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="518" y="95" font-size="14.5" font-weight="600" style="fill:#4ade80">Tempo (MPP)</text>
+  <text x="902" y="95" text-anchor="end" font-size="11.5" style="fill:#4ade80">checked on chain · proved · run on testnet</text>
+  <text x="518" y="116" font-size="12.5" class="dim">sessions, access keys, unused key permissions,</text>
+  <text x="518" y="133" font-size="12.5" class="dim">allowances, exchange orders, receive policy</text>
+
+  <rect x="500" y="158" width="420" height="76" rx="10" fill="#052e16" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="518" y="183" font-size="14.5" font-weight="600" style="fill:#4ade80">x402 on EVM chains</text>
+  <text x="902" y="183" text-anchor="end" font-size="11.5" style="fill:#4ade80">proved · local chain only</text>
+  <text x="518" y="204" font-size="12.5" class="dim">prepaid channels, payment holds, allowances (Base and others);</text>
+  <text x="518" y="221" font-size="12.5" class="dim">one-off payments only by moving the money out</text>
+
+  <rect x="500" y="246" width="420" height="60" rx="10" fill="#451a03" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="518" y="271" font-size="14.5" font-weight="600" style="fill:#fbbf24">Outside any chain</text>
+  <text x="902" y="271" text-anchor="end" font-size="11.5" style="fill:#fbbf24">asked · an answer, not a proof</text>
+  <text x="518" y="292" font-size="12.5" class="dim">cards, prepaid credits and API keys, asked with the key itself</text>
+
+  <rect x="500" y="318" width="420" height="60" rx="10" fill="#111827" stroke="#334155" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="518" y="343" font-size="14.5" font-weight="600" class="dim">Not covered</text>
+  <text x="518" y="364" font-size="12.5" class="faint">the account's own main key, vaults, money already moved away</text>
+</svg>

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 444" width="960" height="444" role="img" aria-labelledby="t d">
+  <title id="t">The fifteen minutes after a stop, as run on Tempo's public test network</title>
+  <desc id="d">Three sessions are open when the owner stops: 20 dollars with an honest seller, 8 dollars with a dishonest seller and 30 dollars with a seller that never answers. The receipt says at most 58 dollars can still leave. During the 15-minute wait the honest seller collects the 5 dollars it was owed, and the dishonest seller takes its whole 8 dollars with a fresh IOU from the dead key. When the wait ends the owner withdraws the other 45 dollars. After that the stolen key can take nothing.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .dim { fill: #94a3b8; }
+    .faint { fill: #64748b; }
+    .track { fill: #1e293b; stroke: #334155; }
+    .anim { animation-duration: 16s; animation-iteration-count: infinite; animation-timing-function: linear; }
+    .hand { animation-name: hand; }
+    @keyframes hand { 0%, 6% {transform: translate(0,0)} 70%, 100% {transform: translate(520px,0)} }
+    .grow { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation-timing-function: ease-out; }
+    .honest { animation-name: honest; } .crook { animation-name: crook; }
+    @keyframes honest { 0%, 22% {transform: scaleX(0)} 28%, 96% {transform: scaleX(1)} 100% {transform: scaleX(0)} }
+    @keyframes crook { 0%, 40% {transform: scaleX(0)} 46%, 96% {transform: scaleX(1)} 100% {transform: scaleX(0)} }
+    .fade { opacity: 0; animation-timing-function: ease-out; }
+    .n1 { animation-name: n1; } .n2 { animation-name: n2; } .n3 { animation-name: n3; } .n4 { animation-name: n4; }
+    @keyframes n1 { 0%, 24% {opacity:0} 28%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes n2 { 0%, 42% {opacity:0} 46%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes n3 { 0%, 70% {opacity:0} 74%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes n4 { 0%, 80% {opacity:0} 84%, 96% {opacity:1} 100% {opacity:0} }
+    @media (prefers-reduced-motion: reduce) {
+      .anim { animation: none; }
+      .hand { transform: translate(520px,0); }
+      .grow { transform: scaleX(1); }
+      .fade { opacity: 1; }
+    }
+  </style>
+
+  <rect x="1" y="1" width="958" height="442" rx="16" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+  <text x="40" y="46" font-size="11.5" letter-spacing="1.5" style="fill:#fda4af">A REAL RUN ON TEMPO'S PUBLIC TEST NETWORK · PLAY MONEY</text>
+
+  <!-- time axis -->
+  <path d="M240 96 H760" stroke="#475569" stroke-width="2"/>
+  <path d="M240 88 V104 M760 88 V104" stroke="#94a3b8" stroke-width="2"/>
+  <text x="240" y="78" text-anchor="middle" font-size="13" font-weight="600" style="fill:#fda4af">Stop</text>
+  <text x="760" y="78" text-anchor="middle" font-size="13" font-weight="600" style="fill:#4ade80">Withdraw</text>
+  <text x="500" y="84" text-anchor="middle" font-size="12" class="faint">15 minutes: sellers may still collect what they are owed</text>
+  <rect x="240" y="112" width="520" height="210" fill="#f59e0b" opacity="0.05"/>
+  <path class="anim hand" d="M240 104 V322" stroke="#fb7185" stroke-width="2" stroke-dasharray="4 4"/>
+
+  <!-- rows -->
+  <g font-size="13.5">
+    <text x="40" y="148" font-weight="600">Honest seller</text>
+    <text x="40" y="166" font-size="12" class="dim">$20 deposit</text>
+    <rect class="track" x="240" y="134" width="520" height="26" rx="6"/>
+    <rect class="anim grow honest" x="240" y="134" width="130" height="26" rx="6" fill="#22c55e"/>
+    <text class="anim fade n1" x="380" y="152" font-size="12.5">collects the $5 it delivered, and closes</text>
+    <text class="anim fade n3" x="920" y="152" text-anchor="end" font-size="13" font-weight="600" style="fill:#4ade80">$15 back</text>
+
+    <text x="40" y="214" font-weight="600">Dishonest seller</text>
+    <text x="40" y="232" font-size="12" class="dim">$8 deposit</text>
+    <rect class="track" x="240" y="200" width="520" height="26" rx="6"/>
+    <rect class="anim grow crook" x="240" y="200" width="520" height="26" rx="6" fill="#ef4444"/>
+    <text class="anim fade n2" x="500" y="218" text-anchor="middle" font-size="12.5">takes all $8 with a fresh IOU from the dead key</text>
+    <text class="anim fade n3" x="920" y="218" text-anchor="end" font-size="13" font-weight="600" style="fill:#fca5a5">$0 back</text>
+
+    <text x="40" y="280" font-weight="600">Silent seller</text>
+    <text x="40" y="298" font-size="12" class="dim">$30 deposit</text>
+    <rect class="track" x="240" y="266" width="520" height="26" rx="6"/>
+    <text x="500" y="284" text-anchor="middle" font-size="12.5" class="faint">never answers; the owner cannot withdraw early</text>
+    <text class="anim fade n3" x="920" y="284" text-anchor="end" font-size="13" font-weight="600" style="fill:#4ade80">$30 back</text>
+  </g>
+
+  <text x="240" y="337" font-size="11.5" class="faint">Each bar is the share of that deposit the seller took.</text>
+
+  <!-- totals -->
+  <path d="M40 350 H920" stroke="#1e293b" stroke-width="1.5"/>
+  <rect x="40" y="366" width="270" height="52" rx="10" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="56" y="387" font-size="11" letter-spacing="1.2" style="fill:#c4b5fd">RECEIPT AT THE STOP</text>
+  <text x="56" y="407" font-size="13.5" class="mono">at most $58 can still leave</text>
+  <g class="anim fade n3">
+    <rect x="330" y="366" width="270" height="52" rx="10" fill="#052e16" stroke="#22c55e" stroke-width="1.5"/>
+    <text x="346" y="387" font-size="11" letter-spacing="1.2" style="fill:#4ade80">WHAT REALLY HAPPENED</text>
+    <text x="346" y="407" font-size="13.5" class="mono">$13 left, $45 came back</text>
+  </g>
+  <g class="anim fade n4">
+    <rect x="620" y="366" width="300" height="52" rx="10" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+    <text x="636" y="387" font-size="11" letter-spacing="1.2" class="dim">THE STOLEN KEY, AFTERWARDS</text>
+    <text x="636" y="407" font-size="13.5" class="mono">refused: ChannelNotFound</text>
+  </g>
+</svg>

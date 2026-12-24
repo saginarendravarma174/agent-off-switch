@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" role="img" aria-labelledby="t d">
+  <title id="t">Revoking the key alone, compared with the off switch</title>
+  <desc id="d">Left, revoking the agent's key and nothing else: a new payment with the key is blocked, but an open session still pays, an allowance still spends, a key permission that was signed and never used still works, redirected income stays redirected, and an exchange order stays open. Right, after the off switch: the key is revoked, every session is closing and capped at its deposit, allowances are cleared, the unused permission is burned, the receive policy is reset and the order is cancelled. The worst case becomes what is left in closing sessions, for 15 minutes.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .dim { fill: #94a3b8; }
+    .faint { fill: #64748b; }
+    .bad { fill: #fca5a5; }
+    .good { fill: #4ade80; }
+    .anim { opacity: 0; animation-duration: 12s; animation-iteration-count: infinite; animation-timing-function: ease-out; }
+    .r1 { animation-name: r1; } .r2 { animation-name: r2; } .r3 { animation-name: r3; } .r4 { animation-name: r4; } .r5 { animation-name: r5; } .r6 { animation-name: r6; }
+    @keyframes r1 { 0%, 6% {opacity:0} 10%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes r2 { 0%, 14% {opacity:0} 18%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes r3 { 0%, 22% {opacity:0} 26%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes r4 { 0%, 30% {opacity:0} 34%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes r5 { 0%, 38% {opacity:0} 42%, 96% {opacity:1} 100% {opacity:0} }
+    @keyframes r6 { 0%, 46% {opacity:0} 50%, 96% {opacity:1} 100% {opacity:0} }
+    @media (prefers-reduced-motion: reduce) { .anim { animation: none; opacity: 1; } }
+  </style>
+
+  <rect x="1" y="1" width="958" height="428" rx="16" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- left -->
+  <rect x="24" y="24" width="444" height="382" rx="12" fill="#111827" stroke="#7f1d1d" stroke-width="1.5"/>
+  <text x="48" y="56" font-size="11.5" letter-spacing="1.5" class="bad">REVOKING THE KEY, AND NOTHING ELSE</text>
+  <text x="48" y="84" font-size="17" font-weight="600">Five ways out stay open</text>
+  <g font-size="13.5">
+    <path d="M51 118 l5 5 l9 -10" stroke="#22c55e" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="78" y="122">New payment with the key</text><text x="444" y="122" text-anchor="end" class="good">blocked</text>
+    <path d="M52 149 l9 9 M61 149 l-9 9" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+    <text x="78" y="158">Open payment session</text><text x="444" y="158" text-anchor="end" class="bad">still pays</text>
+    <path d="M52 185 l9 9 M61 185 l-9 9" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+    <text x="78" y="194">Allowance the key gave</text><text x="444" y="194" text-anchor="end" class="bad">still spends</text>
+    <path d="M52 221 l9 9 M61 221 l-9 9" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+    <text x="78" y="230">Key permission signed, never used</text><text x="444" y="230" text-anchor="end" class="bad">still works</text>
+    <path d="M52 257 l9 9 M61 257 l-9 9" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+    <text x="78" y="266">Income redirected by the key</text><text x="444" y="266" text-anchor="end" class="bad">still redirected</text>
+    <path d="M52 293 l9 9 M61 293 l-9 9" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+    <text x="78" y="302">Exchange order the key placed</text><text x="444" y="302" text-anchor="end" class="bad">stays open</text>
+  </g>
+  <path d="M48 330 H444" stroke="#1f2937"/>
+  <text x="48" y="358" font-size="13" class="dim">Worst case: <tspan class="bad" font-weight="600">every deposit and allowance,</tspan></text>
+  <text x="48" y="380" font-size="13"><tspan class="bad" font-weight="600">and money that arrives later</tspan></text>
+
+  <!-- right -->
+  <rect x="492" y="24" width="444" height="382" rx="12" fill="#111827" stroke="#fb7185" stroke-width="1.5"/>
+  <text x="516" y="56" font-size="11.5" letter-spacing="1.5" style="fill:#fda4af">AFTER THE OFF SWITCH</text>
+  <text x="516" y="84" font-size="17" font-weight="600">Every route is shut, or closing with a limit</text>
+  <g font-size="13.5">
+    <text x="546" y="122">Every access key</text>
+    <text x="546" y="158">Every open session</text>
+    <text x="546" y="194">Every allowance</text>
+    <text x="546" y="230">Unused key permission</text>
+    <text x="546" y="266">Receive policy</text>
+    <text x="546" y="302">Exchange orders</text>
+  </g>
+  <g fill="none" stroke="#334155" stroke-width="1.6">
+    <circle cx="524" cy="118" r="7"/><circle cx="524" cy="154" r="7"/><circle cx="524" cy="190" r="7"/><circle cx="524" cy="226" r="7"/><circle cx="524" cy="262" r="7"/><circle cx="524" cy="298" r="7"/>
+  </g>
+  <g font-size="13.5">
+    <g class="anim r1"><circle cx="524" cy="118" r="8" fill="#052e16" stroke="#22c55e" stroke-width="1.6"/><path d="M520 118 l3 3 l5 -6" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="912" y="122" text-anchor="end" class="good">revoked</text></g>
+    <g class="anim r2"><circle cx="524" cy="154" r="8" fill="#451a03" stroke="#f59e0b" stroke-width="1.6"/><path d="M524 149.500 v5 l3 2" stroke="#fbbf24" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="912" y="158" text-anchor="end" style="fill:#fbbf24">closing, capped at its deposit</text></g>
+    <g class="anim r3"><circle cx="524" cy="190" r="8" fill="#052e16" stroke="#22c55e" stroke-width="1.6"/><path d="M520 190 l3 3 l5 -6" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="912" y="194" text-anchor="end" class="good">cleared</text></g>
+    <g class="anim r4"><circle cx="524" cy="226" r="8" fill="#052e16" stroke="#22c55e" stroke-width="1.6"/><path d="M520 226 l3 3 l5 -6" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="912" y="230" text-anchor="end" class="good">burned, if you name the key</text></g>
+    <g class="anim r5"><circle cx="524" cy="262" r="8" fill="#052e16" stroke="#22c55e" stroke-width="1.6"/><path d="M520 262 l3 3 l5 -6" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="912" y="266" text-anchor="end" class="good">reset</text></g>
+    <g class="anim r6"><circle cx="524" cy="298" r="8" fill="#052e16" stroke="#22c55e" stroke-width="1.6"/><path d="M520 298 l3 3 l5 -6" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="912" y="302" text-anchor="end" class="good">cancelled</text></g>
+  </g>
+  <path d="M516 330 H912" stroke="#1f2937"/>
+  <text x="516" y="358" font-size="13" class="dim">Worst case: <tspan class="good" font-weight="600">what is left in closing sessions,</tspan></text>
+  <text x="516" y="380" font-size="13"><tspan class="good" font-weight="600">for 15 minutes, written on a receipt</tspan></text>
+</svg>
